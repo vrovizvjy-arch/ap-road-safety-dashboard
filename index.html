@@ -10,13 +10,13 @@
 <script src="chart.umd.min.js"></script>
 <style>
   :root{
-    --bg: #080B12; --surface: #0F1420; --surface-2: #151C2C; --surface-3: #1B2436;
-    --border: #232C40; --border-soft: #1A2233;
-    --text: #EAF0F7; --text-dim: #8B96AC; --text-faint: #5B667E;
-    --amber: #F5A623; --amber-glow: rgba(245,166,35,0.35);
-    --red: #FF5D5D; --red-glow: rgba(255,93,93,0.35);
-    --teal: #2FD9C4; --teal-glow: rgba(47,217,196,0.3);
-    --blue: #5B8DEF; --blue-glow: rgba(91,141,239,0.3);
+    --bg: #F4F6F9; --surface: #FFFFFF; --surface-2: #E8EDF2; --surface-3: #DCE3EB;
+    --border: #B0B8C4; --border-soft: #D0D7E0;
+    --text: #0A0D14; --text-dim: #1A1F2E; --text-faint: #3D4754;
+    --amber: #F5A623; --amber-glow: rgba(245,166,35,0.2);
+    --red: #FF5D5D; --red-glow: rgba(255,93,93,0.15);
+    --teal: #2FD9C4; --teal-glow: rgba(47,217,196,0.15);
+    --blue: #5B8DEF; --blue-glow: rgba(91,141,239,0.15);
     --purple: #9B87F5; --pink: #F472B6;
     --font-display: 'Space Grotesk', sans-serif;
     --font-body: 'Inter', sans-serif;
@@ -24,7 +24,7 @@
   }
   *{ box-sizing: border-box; margin:0; padding:0; }
   html,body{ background: var(--bg); color: var(--text); font-family: var(--font-body); -webkit-font-smoothing: antialiased; scroll-behavior: smooth; font-weight: 500; }
-  body{ background-image: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(91,141,239,0.10), transparent), radial-gradient(ellipse 60% 40% at 100% 0%, rgba(245,166,35,0.06), transparent); padding-bottom: 60px; }
+  body{ padding-bottom: 60px; }
   .wrap{ max-width: 1400px; margin: 0 auto; padding: 0 24px; }
   header.top{ padding: 36px 0 24px; border-bottom: 1px solid var(--border-soft); }
   .eyebrow{ font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--amber); display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
@@ -41,7 +41,7 @@
   .year-chip .live{ display:inline-block; width:5px; height:5px; border-radius:50%; background: var(--red); margin-left:6px; box-shadow: 0 0 6px 1px var(--red-glow); }
   .board-section{ padding: 28px 0 4px; }
   .board{ display:grid; grid-template-columns: repeat(5, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
-  .cell{ background: linear-gradient(180deg, var(--surface) 0%, #0C1119 100%); padding: 20px 18px; min-height: 120px; display:flex; flex-direction: column; justify-content: space-between; }
+  .cell{ background: var(--surface); padding: 20px 18px; min-height: 120px; display:flex; flex-direction: column; justify-content: space-between; }
   .cell .label{ font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); }
   .cell .value{ font-family: var(--font-mono); font-size: clamp(24px, 2.4vw, 32px); font-weight: 700; letter-spacing: -0.02em; margin-top: 8px; }
   .cell .value.amber{ color: var(--amber); text-shadow: 0 0 18px var(--amber-glow); }
@@ -115,7 +115,7 @@
   @media(max-width: 860px){ .board{ grid-template-columns: repeat(2, 1fr); } .grid-4{ grid-template-columns: repeat(2, 1fr); } }
   select.metric-select{ background:var(--surface-2); border:1px solid var(--border); border-radius:6px; padding:5px 10px; color:var(--text); font-family:var(--font-mono); font-size:11px; outline:none; cursor:pointer; }
   select.metric-select:focus{ border-color:var(--amber); }
-  .section-nav{ position:sticky; top:0; z-index:50; background:rgba(8,11,18,0.95); backdrop-filter:blur(8px); padding:8px 0; border-bottom:1px solid var(--border-soft); display:flex; gap:6px; flex-wrap:wrap; }
+  .section-nav{ position:sticky; top:0; z-index:50; background:rgba(244,246,249,0.95); backdrop-filter:blur(8px); padding:8px 0; border-bottom:1px solid var(--border-soft); display:flex; gap:6px; flex-wrap:wrap; }
   .section-nav a{ font-family:var(--font-mono); font-size:10px; color:var(--text-faint); padding:5px 10px; border-radius:6px; text-decoration:none; border:1px solid transparent; }
   .section-nav a:hover{ color:var(--text); border-color:var(--border); }
 </style>
@@ -312,7 +312,7 @@ function lastDataMonthIndex(year){
 }
 
 Chart.defaults.font.family = "'JetBrains Mono', monospace";
-Chart.defaults.color = '#8B96AC';
+Chart.defaults.color = '#1A1F2E';
 Chart.defaults.font.size = 11; Chart.defaults.font.weight = '600';
 const C = { amber:'#F5A623', red:'#FF5D5D', teal:'#2FD9C4', blue:'#5B8DEF', purple:'#9B87F5', pink:'#F472B6' };
 function gridOpt(){ return { color: 'rgba(255,255,255,0.05)', drawTicks:false }; }
@@ -398,7 +398,7 @@ function renderTrendChart(){
     type:'line', data:{ labels:MONTHS_SHORT, datasets },
     options:{ responsive:true, maintainAspectRatio:false, interaction:{ mode:'index', intersect:false },
       plugins:{ legend:{ position:'top', align:'end', labels:{ boxWidth:10, boxHeight:10, usePointStyle:true, pointStyle:'circle', font:{size:11} } },
-        tooltip:{ backgroundColor:'#151C2C', borderColor:'#232C40', borderWidth:1, titleColor:'#EAF0F7', bodyColor:'#8B96AC', padding:10 } },
+        tooltip:{ backgroundColor:'#FFFFFF', borderColor:'#B0B8C4', borderWidth:1, titleColor:'#0A0D14', bodyColor:'#1A1F2E', padding:10 } },
       scales:{ x:{ grid:gridOpt(), ticks:{font:{size:10.5}} }, y:{ grid:gridOpt(), beginAtZero:true, ticks:{font:{size:10.5}} } }
     }
   });
@@ -430,7 +430,7 @@ function renderNFBreakdown(){
     },
     options:{ responsive:true, maintainAspectRatio:false,
       plugins:{ legend:{ position:'top', align:'end', labels:{boxWidth:9,boxHeight:9,usePointStyle:true,pointStyle:'rectRounded',font:{size:10}} },
-        tooltip:{ backgroundColor:'#151C2C', borderColor:'#232C40', borderWidth:1, titleColor:'#EAF0F7', bodyColor:'#8B96AC', padding:10 } },
+        tooltip:{ backgroundColor:'#FFFFFF', borderColor:'#B0B8C4', borderWidth:1, titleColor:'#0A0D14', bodyColor:'#1A1F2E', padding:10 } },
       scales:{ x:{ grid:{display:false}, stacked:true, ticks:{font:{size:10}} }, y:{ grid:gridOpt(), stacked:true, beginAtZero:true, ticks:{font:{size:10}} } }
     }
   });
@@ -461,7 +461,7 @@ function renderPersons(){
     data:{ labels, datasets:ds },
     options:{ responsive:true, maintainAspectRatio:false,
       plugins:{ legend:{ position:'top', align:'end', labels:{boxWidth:9,boxHeight:9,usePointStyle:true,font:{size:10}} },
-        tooltip:{ backgroundColor:'#151C2C', borderColor:'#232C40', borderWidth:1, titleColor:'#EAF0F7', bodyColor:'#8B96AC', padding:10 } },
+        tooltip:{ backgroundColor:'#FFFFFF', borderColor:'#B0B8C4', borderWidth:1, titleColor:'#0A0D14', bodyColor:'#1A1F2E', padding:10 } },
       scales:{ x:{ grid:{display:false}, stacked:view==='stacked', ticks:{font:{size:10}} },
         y:{ grid:gridOpt(), stacked:view==='stacked', beginAtZero:true, ticks:{font:{size:10}} } }
     }
@@ -502,7 +502,7 @@ function renderTimeChart(){
     type:'bar', data:{ labels, datasets },
     options:{ responsive:true, maintainAspectRatio:false,
       plugins:{ legend:{ position:'top', align:'end', labels:{boxWidth:9,boxHeight:9,usePointStyle:true,font:{size:10}} },
-        tooltip:{ backgroundColor:'#151C2C', borderColor:'#232C40', borderWidth:1, titleColor:'#EAF0F7', bodyColor:'#8B96AC', padding:10 } },
+        tooltip:{ backgroundColor:'#FFFFFF', borderColor:'#B0B8C4', borderWidth:1, titleColor:'#0A0D14', bodyColor:'#1A1F2E', padding:10 } },
       scales:{ x:{ grid:{display:false}, stacked:true, ticks:{font:{size:9}} },
         y:{ grid:gridOpt(), stacked:true, beginAtZero:true, ticks:{font:{size:10}} } }
     }
@@ -533,7 +533,7 @@ function renderAnimals(){
     },
     options:{ responsive:true, maintainAspectRatio:false,
       plugins:{ legend:{ position:'top', align:'end', labels:{boxWidth:9,boxHeight:9,usePointStyle:true,font:{size:9}} },
-        tooltip:{ backgroundColor:'#151C2C', borderColor:'#232C40', borderWidth:1, titleColor:'#EAF0F7', bodyColor:'#8B96AC', padding:8 } },
+        tooltip:{ backgroundColor:'#FFFFFF', borderColor:'#B0B8C4', borderWidth:1, titleColor:'#0A0D14', bodyColor:'#1A1F2E', padding:8 } },
       scales:{ x:{ grid:{display:false}, ticks:{font:{size:9}} }, y:{ grid:gridOpt(), beginAtZero:true, ticks:{font:{size:9}} } }
     }
   });
@@ -557,11 +557,11 @@ function renderSeverity(){
     data:{
       labels:['Fatal','Grievous','Minor (Hosp)','Minor (NonHosp)','No Injury'],
       datasets:[{ data:[totals.Fatal,totals.Grievous,totals.MinorHosp,totals.MinorNonHosp,totals.NoInjury],
-        backgroundColor:[C.red,C.amber,C.blue,C.purple,C.teal], borderColor:'#0F1420', borderWidth:3 }]
+        backgroundColor:[C.red,C.amber,C.blue,C.purple,C.teal], borderColor:'#FFFFFF', borderWidth:3 }]
     },
     options:{ responsive:true, maintainAspectRatio:false, cutout:'65%',
       plugins:{ legend:{ position:'bottom', labels:{boxWidth:8,boxHeight:8,font:{size:9},padding:8} },
-        tooltip:{ backgroundColor:'#151C2C', borderColor:'#232C40', borderWidth:1, titleColor:'#EAF0F7', bodyColor:'#8B96AC', padding:8 } }
+        tooltip:{ backgroundColor:'#FFFFFF', borderColor:'#B0B8C4', borderWidth:1, titleColor:'#0A0D14', bodyColor:'#1A1F2E', padding:8 } }
     }
   });
 }
@@ -599,7 +599,7 @@ function renderFIR(){
     type:'bar',
     data:{ labels, datasets:[{ label:'FIR Filed %', data:sorted.map(r=>r.FIR_Pct), backgroundColor:colors, borderRadius:3 }] },
     options:{ responsive:true, maintainAspectRatio:false, indexAxis:'y',
-      plugins:{ legend:{display:false}, tooltip:{ backgroundColor:'#151C2C', borderColor:'#232C40', borderWidth:1, titleColor:'#EAF0F7', bodyColor:'#8B96AC', padding:8 } },
+      plugins:{ legend:{display:false}, tooltip:{ backgroundColor:'#FFFFFF', borderColor:'#B0B8C4', borderWidth:1, titleColor:'#0A0D14', bodyColor:'#1A1F2E', padding:8 } },
       scales:{ x:{ grid:gridOpt(), min:0, max:100, ticks:{font:{size:9}} }, y:{ grid:{display:false}, ticks:{font:{size:9}} } }
     }
   });
@@ -625,7 +625,7 @@ function renderMACT(){
     },
     options:{ responsive:true, maintainAspectRatio:false, indexAxis:'y',
       plugins:{ legend:{ position:'top', align:'end', labels:{boxWidth:9,boxHeight:9,usePointStyle:true,font:{size:9}} },
-        tooltip:{ backgroundColor:'#151C2C', borderColor:'#232C40', borderWidth:1, titleColor:'#EAF0F7', bodyColor:'#8B96AC', padding:8 } },
+        tooltip:{ backgroundColor:'#FFFFFF', borderColor:'#B0B8C4', borderWidth:1, titleColor:'#0A0D14', bodyColor:'#1A1F2E', padding:8 } },
       scales:{ x:{ grid:gridOpt(), stacked:true, ticks:{font:{size:9}} }, y:{ grid:{display:false}, stacked:true, ticks:{font:{size:9}} } }
     }
   });
