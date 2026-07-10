@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AP Road Safety Monitor — Complete Accident Analytics 2023–2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg: #F4F6F9; --surface: #FFFFFF; --surface-2: #F0F2F5; --surface-3: #E8ECF0;
+    --border: #D0D5DD; --border-soft: #E2E6EC;
+    --text: #1A1D26; --text-dim: #5B6778; --text-faint: #8B96AC;
+    --amber: #F5A623; --amber-glow: rgba(245,166,35,0.15);
+    --red: #FF5D5D; --red-glow: rgba(255,93,93,0.12);
+    --teal: #2FD9C4; --teal-glow: rgba(47,217,196,0.1);
+    --blue: #5B8DEF; --blue-glow: rgba(91,141,239,0.1);
+    --purple: #9B87F5; --pink: #F472B6;
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+  *{ box-sizing: border-box; margin:0; padding:0; }
+  html,body{ background: var(--bg); color: var(--text); font-family: var(--font-body); -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+  body{ padding-bottom: 60px; }
+  .wrap{ max-width: 1400px; margin: 0 auto; padding: 0 24px; }
+  header.top{ padding: 36px 0 24px; border-bottom: 1px solid var(--border-soft); }
+  .eyebrow{ font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--amber); display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .eyebrow .dot{ width: 7px; height: 7px; border-radius: 50%; background: var(--red); box-shadow: 0 0 8px 2px var(--red-glow); animation: pulse 2s infinite ease-in-out; }
+  @keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.35} }
+  .headline-row{ display:flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
+  h1{ font-family: var(--font-display); font-weight: 700; font-size: clamp(26px, 3.6vw, 40px); letter-spacing: -0.01em; line-height: 1.05; }
+  h1 span{ color: var(--text-dim); font-weight: 500; }
+  .subtitle{ font-size: 14px; color: var(--text-dim); margin-top: 8px; max-width: 640px; line-height: 1.5; }
+  .year-picker{ display:flex; gap:6px; background: var(--surface); border:1px solid var(--border); border-radius: 10px; padding: 5px; }
+  .year-chip{ font-family: var(--font-mono); font-size: 13px; padding: 7px 14px; border-radius: 7px; color: var(--text-dim); cursor: pointer; border: none; background: transparent; transition: all .15s ease; }
+  .year-chip:hover{ color: var(--text); }
+  .year-chip.active{ background: var(--surface-3); color: var(--amber); box-shadow: inset 0 0 0 1px rgba(245,166,35,0.35); }
+  .year-chip .live{ display:inline-block; width:5px; height:5px; border-radius:50%; background: var(--red); margin-left:6px; box-shadow: 0 0 6px 1px var(--red-glow); }
+  .board-section{ padding: 28px 0 4px; }
+  .board{ display:grid; grid-template-columns: repeat(5, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  .cell{ background: var(--surface); padding: 20px 18px; min-height: 120px; display:flex; flex-direction: column; justify-content: space-between; }
+  .cell .label{ font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); }
+  .cell .value{ font-family: var(--font-mono); font-size: clamp(24px, 2.4vw, 32px); font-weight: 600; letter-spacing: -0.02em; margin-top: 8px; }
+  .cell .value.amber{ color: var(--amber); text-shadow: 0 0 18px var(--amber-glow); }
+  .cell .value.red{ color: var(--red); text-shadow: 0 0 18px var(--red-glow); }
+  .cell .value.teal{ color: var(--teal); text-shadow: 0 0 18px var(--teal-glow); }
+  .cell .value.blue{ color: var(--blue); text-shadow: 0 0 18px var(--blue-glow); }
+  .cell .value.purple{ color: var(--purple); text-shadow: 0 0 18px rgba(155,135,245,0.35); }
+  .cell .delta{ font-family: var(--font-mono); font-size: 11.5px; margin-top: 6px; display:flex; align-items:center; gap:4px; }
+  .delta.up{ color: var(--red); } .delta.down{ color: var(--teal); } .delta.flat{ color: var(--text-faint); }
+  .cell .sub{ font-size: 10.5px; color: var(--text-faint); margin-top: 2px; }
+  .insight-bar{ margin-top: 14px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border-soft); border-left: 3px solid var(--amber); border-radius: 8px; font-size: 13px; color: var(--text-dim); display:flex; gap: 8px; align-items: flex-start; }
+  .insight-bar b{ color: var(--text); font-weight: 600; }
+  .insight-bar .icon{ color: var(--amber); font-family: var(--font-mono); font-size: 13px; margin-top:1px;}
+  section.panel{ padding: 40px 0 0; }
+  .panel-head{ display:flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; flex-wrap: wrap; gap: 8px; }
+  .panel-head h2{ font-family: var(--font-display); font-size: 18px; font-weight: 600; }
+  .panel-head .num{ font-family: var(--font-mono); color: var(--amber); font-size: 13px; margin-right: 8px; }
+  .panel-head p{ font-size: 12px; color: var(--text-faint); margin-top: 3px; }
+  .card{ background: var(--surface); border: 1px solid var(--border-soft); border-radius: 14px; padding: 20px; }
+  .grid-2{ display:grid; grid-template-columns: 1.6fr 1fr; gap: 16px; }
+  .grid-3{ display:grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-2-eq{ display:grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media(max-width: 980px){ .grid-2, .grid-3, .grid-2-eq{ grid-template-columns: 1fr; } }
+  .chart-box{ position: relative; height: 280px; }
+  .chart-box.short{ height: 220px; }
+  .chart-box.tall{ height: 340px; }
+  .legend-row{ display:flex; gap: 14px; flex-wrap: wrap; margin-top: 12px; font-size: 11.5px; color: var(--text-dim); }
+  .legend-row .item{ display:flex; align-items:center; gap:5px; }
+  .legend-row .sw{ width:9px; height:9px; border-radius:2px; }
+  .pill-toggle{ display:flex; gap:4px; background: var(--surface-2); border:1px solid var(--border); border-radius:8px; padding:3px; flex-wrap:wrap; }
+  .pill-toggle button{ font-family: var(--font-mono); font-size: 10.5px; padding: 5px 10px; border-radius:6px; border:none; background: transparent; color: var(--text-dim); cursor:pointer; transition: all .15s; white-space:nowrap; }
+  .pill-toggle button.active{ background: var(--surface-3); color: var(--text); }
+  .pill-toggle button:hover{ color: var(--text); }
+  .lb-row{ display:grid; grid-template-columns: 20px 140px 1fr 55px; gap: 10px; align-items:center; padding: 6px 0; font-size: 12px; }
+  .lb-row .rank{ font-family: var(--font-mono); color: var(--text-faint); }
+  .lb-row .name{ color: var(--text); font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:11.5px; }
+  .lb-track{ height: 7px; background: var(--surface-3); border-radius: 4px; overflow:hidden; }
+  .lb-fill{ height:100%; border-radius:4px; background: linear-gradient(90deg, var(--amber), var(--red)); }
+  .lb-row .val{ font-family: var(--font-mono); text-align:right; color: var(--text-dim); font-size:11px; }
+  .table-tools{ display:flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; align-items:center; }
+  .search-input{ background: var(--surface-2); border:1px solid var(--border); border-radius: 8px; padding: 8px 12px; color: var(--text); font-family: var(--font-body); font-size: 12.5px; flex: 1; min-width: 180px; outline:none; }
+  .search-input::placeholder{ color: var(--text-faint); }
+  .search-input:focus{ border-color: var(--amber); }
+  .col-toggle{ display:flex; gap:4px; flex-wrap:wrap; }
+  .col-toggle button{ font-family: var(--font-mono); font-size: 9.5px; padding: 4px 8px; border-radius:4px; border:1px solid var(--border); background: transparent; color: var(--text-faint); cursor:pointer; }
+  .col-toggle button.active{ border-color: var(--amber); color: var(--amber); background: rgba(245,166,35,0.08); }
+  table.data-table{ width:100%; border-collapse: collapse; font-size: 11.5px; }
+  table.data-table thead th{ text-align:left; font-family: var(--font-mono); font-size: 9.5px; letter-spacing:0.06em; text-transform:uppercase; color: var(--text-faint); padding: 8px 10px; border-bottom: 1px solid var(--border); cursor:pointer; user-select:none; white-space: nowrap; }
+  table.data-table thead th:hover{ color: var(--amber); }
+  table.data-table thead th.sorted{ color: var(--amber); }
+  table.data-table tbody td{ padding: 8px 10px; border-bottom: 1px solid var(--border-soft); font-family: var(--font-mono); color: var(--text-dim); white-space: nowrap; font-size:11px; }
+  table.data-table tbody td.name-cell{ font-family: var(--font-body); color: var(--text); font-weight:500; }
+  table.data-table tbody tr:hover{ background: var(--surface-2); }
+  .badge{ display:inline-block; padding: 2px 7px; border-radius: 4px; font-size: 10px; font-family: var(--font-mono); }
+  .badge.high{ background: rgba(255,93,93,0.15); color: var(--red); }
+  .badge.mid{ background: rgba(245,166,35,0.15); color: var(--amber); }
+  .badge.low{ background: rgba(47,217,196,0.15); color: var(--teal); }
+  .table-scroll{ overflow-x:auto; }
+  .stat-card{ background: var(--surface); border:1px solid var(--border-soft); border-radius: 12px; padding: 16px 18px; }
+  .stat-card .top-row{ display:flex; justify-content:space-between; align-items:center; }
+  .stat-card .icon-tag{ font-family: var(--font-mono); font-size: 9.5px; color: var(--text-faint); text-transform:uppercase; letter-spacing:.08em; }
+  .stat-card .big{ font-family: var(--font-mono); font-size: 24px; font-weight:600; margin-top: 8px; }
+  .stat-card .desc{ font-size: 11.5px; color: var(--text-dim); margin-top: 5px; line-height:1.4; }
+  footer{ margin-top: 50px; padding-top: 20px; border-top: 1px solid var(--border-soft); font-size: 11px; color: var(--text-faint); display:flex; justify-content: space-between; flex-wrap:wrap; gap:10px; }
+  footer a{ color: var(--text-dim); }
+  ::-webkit-scrollbar{ height:6px; width:6px; }
+  ::-webkit-scrollbar-track{ background: var(--surface); }
+  ::-webkit-scrollbar-thumb{ background: var(--border); border-radius: 4px; }
+  .tooltip-note{ font-size: 10.5px; color: var(--text-faint); font-family: var(--font-mono); margin-top:8px; }
+  .grid-4{ display:grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  @media(max-width: 860px){ .board{ grid-template-columns: repeat(2, 1fr); } .grid-4{ grid-template-columns: repeat(2, 1fr); } }
+  select.metric-select{ background:var(--surface-2); border:1px solid var(--border); border-radius:6px; padding:5px 10px; color:var(--text); font-family:var(--font-mono); font-size:11px; outline:none; cursor:pointer; }
+  select.metric-select:focus{ border-color:var(--amber); }
+  .section-nav{ position:sticky; top:0; z-index:50; background:rgba(244,246,249,0.95); backdrop-filter:blur(8px); padding:8px 0; border-bottom:1px solid var(--border-soft); display:flex; gap:6px; flex-wrap:wrap; }
+  .section-nav a{ font-family:var(--font-mono); font-size:10px; color:var(--text-faint); padding:5px 10px; border-radius:6px; text-decoration:none; border:1px solid transparent; }
+  .section-nav a:hover{ color:var(--text); border-color:var(--border); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow"><span class="dot"></span> LIVE MONITOR — ANDHRA PRADESH POLICE ROAD ACCIDENT DATA</div>
+    <div class="headline-row">
+      <div>
+        <h1>Road Safety <span>Signal Board</span></h1>
+        <p class="subtitle">Complete accident analytics across all 27 AP districts, 2023–2026. Monthly/hourly breakdowns, severity, casualties, FIR compliance, MACT claims, vehicles &amp; animals involved.</p>
+      </div>
+      <div class="year-picker" id="yearPicker"></div>
+    </div>
+  </header>
+
+  <div class="section-nav" id="sectionNav">
+    <a href="#kpi">KPI</a><a href="#trends">Trends</a><a href="#nfbreakdown">Non-Fatal</a><a href="#persons">Persons</a><a href="#timepeak">Time</a><a href="#animals">Animals</a><a href="#severity">Severity</a><a href="#leaderboard">Districts</a><a href="#fir">FIR/MACT</a><a href="#compliance">Compliance</a><a href="#explorer">Explorer</a>
+  </div>
+
+  <section class="board-section" id="kpi">
+    <div class="board" id="kpiBoard"></div>
+    <div class="insight-bar" id="insightBar"></div>
+  </section>
+
+  <!-- ROW 1: Monthly Trend + Non-Fatal Breakdown -->
+  <section class="panel" id="trends">
+    <div class="grid-2">
+      <div class="card">
+        <div class="panel-head">
+          <div>
+            <h2><span class="num">01</span>Monthly Trend</h2>
+            <p>Select any metric to chart across years</p>
+          </div>
+          <select class="metric-select" id="trendMetric">
+            <option value="TotalAccidents">Total Accidents</option>
+            <option value="Fatal">Fatal</option>
+            <option value="NF_Total">Non-Fatal Total</option>
+            <option value="NF_Grievous">NF Grievous</option>
+            <option value="NF_MinorHosp">NF Minor Hosp</option>
+            <option value="NF_MinorNonHosp">NF Minor NonHosp</option>
+            <option value="NF_NoInjury">NF No Injury</option>
+            <option value="P_Killed">Persons Killed</option>
+            <option value="P_NF_Grievous">Persons Grievous Injured</option>
+            <option value="P_NF_Minor">Persons Minor Injured</option>
+            <option value="P_NF_NoInjury">Persons No Injury</option>
+            <option value="P_Total">Persons Total</option>
+            <option value="Animal_Killed">Animals Killed</option>
+            <option value="Animal_Injured">Animals Injured</option>
+          </select>
+        </div>
+        <div class="chart-box"><canvas id="trendChart"></canvas></div>
+        <p class="tooltip-note" id="trendNote">2026 line stops at July — latest reported month.</p>
+      </div>
+      <div class="card" id="nfbreakdown">
+        <div class="panel-head">
+          <div>
+            <h2><span class="num">02</span>Non-Fatal Breakdown</h2>
+            <p>NF accident sub-categories by month — selected year</p>
+          </div>
+        </div>
+        <div class="chart-box"><canvas id="nfBreakdownChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROW 2: Person Impact + Time of Day -->
+  <section class="panel" id="persons">
+    <div class="grid-2-eq">
+      <div class="card">
+        <div class="panel-head">
+          <div>
+            <h2><span class="num">03</span>Person Impact</h2>
+            <p>Monthly persons affected by outcome severity</p>
+          </div>
+          <div class="pill-toggle" id="personViewToggle">
+            <button data-view="stacked" class="active">Stacked</button>
+            <button data-view="line">Lines</button>
+          </div>
+        </div>
+        <div class="chart-box"><canvas id="personsChart"></canvas></div>
+      </div>
+      <div class="card" id="timepeak">
+        <div class="panel-head">
+          <div>
+            <h2><span class="num">04</span>Time of Day</h2>
+            <p>Hourly accident &amp; person impact</p>
+          </div>
+          <select class="metric-select" id="timeMetric">
+            <option value="accidents">Accidents (Fatal + NF)</option>
+            <option value="persons">Persons (Killed + Injured)</option>
+            <option value="animals">Animals (Killed + Injured)</option>
+          </select>
+        </div>
+        <div class="chart-box"><canvas id="timeChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROW 3: Animals + Severity + Leaderboard -->
+  <section class="panel" id="animals">
+    <div class="grid-4">
+      <div class="card">
+        <div class="panel-head"><div><h2><span class="num">05</span>Animals</h2><p>Monthly killed &amp; injured</p></div></div>
+        <div class="chart-box short"><canvas id="animalChart"></canvas></div>
+      </div>
+      <div class="card" id="severity">
+        <div class="panel-head"><div><h2><span class="num">06</span>Severity</h2><p>Outcome distribution</p></div></div>
+        <div class="chart-box short"><canvas id="severityChart"></canvas></div>
+      </div>
+      <div class="card" style="grid-column: span 2;" id="leaderboard">
+        <div class="panel-head">
+          <div><h2><span class="num">07</span>District Leaderboard</h2><p>Ranked by selected metric</p></div>
+          <select class="metric-select" id="lbMetric">
+            <option value="TotalAccidents">Total Accidents</option>
+            <option value="Fatal">Fatal</option>
+            <option value="NF_Total">Non-Fatal</option>
+            <option value="FatalRate">Fatality Rate</option>
+            <option value="P_Killed">Persons Killed</option>
+            <option value="P_Total">Persons Affected</option>
+            <option value="FIR_Pct">FIR %</option>
+            <option value="Pending">MACT Pending</option>
+            <option value="Vehicle_Total">Vehicles</option>
+            <option value="Animal_Killed">Animals Killed</option>
+          </select>
+        </div>
+        <div id="lbContainer"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROW 4: FIR & MACT Charts -->
+  <section class="panel" id="fir">
+    <div class="grid-2">
+      <div class="card">
+        <div class="panel-head"><div><h2><span class="num">08</span>FIR Compliance by District</h2><p>Percentage of accidents with FIR filed — selected year</p></div></div>
+        <div class="chart-box tall"><canvas id="firChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="panel-head"><div><h2><span class="num">09</span>MACT Claims Status</h2><p>Pending vs Completed claims per district</p></div></div>
+        <div class="chart-box tall"><canvas id="mactChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROW 5: Compliance Stat Cards -->
+  <section class="panel" id="compliance">
+    <div class="panel-head"><div><h2><span class="num">10</span>Compliance &amp; Summary</h2><p>Aggregate metrics for selected year</p></div></div>
+    <div class="grid-4" id="statCards"></div>
+  </section>
+
+  <!-- ROW 6: District Explorer Table -->
+  <section class="panel" id="explorer">
+    <div class="panel-head"><div><h2><span class="num">11</span>District Explorer</h2><p>Full multi-parameter breakdown — sort by any column</p></div></div>
+    <div class="card">
+      <div class="table-tools">
+        <input class="search-input" id="tableSearch" placeholder="Search district...">
+        <div class="col-toggle" id="colToggle"></div>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table" id="districtTable">
+          <thead id="tableHead"></thead>
+          <tbody id="districtTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div>Source: Andhra Pradesh Police — Road Accident Statistics. 2026 figures cover January–July (partial year).</div>
+    <div>All 15 monthly parameters, 15 time-of-day parameters, 22 district parameters visualized.</div>
+  </footer>
+</div>
+
+<script id="dashboard-data" type="application/json">{"meta":{"state":"ANDHRA PRADESH","years":[2023,2024,2025,2026],"source":"AP Police Road Accident Data (Month-wise, Time-of-Day, District-wise)","note_2026":"Year 2026 data available through July only (partial year, as of latest update)"},"month":[{"Month":"January","Fatal":610,"NF_Grievous":266,"NF_MinorHosp":556,"NF_MinorNonHosp":10,"NF_NoInjury":45,"NF_Total":877,"TotalAccidents":1487,"P_Killed":643,"P_NF_Grievous":385,"P_NF_Minor":1225,"P_NF_NoInjury":1439,"P_Total":3692,"Animal_Killed":88,"Animal_Injured":51,"Year":2026},{"Month":"February","Fatal":563,"NF_Grievous":256,"NF_MinorHosp":484,"NF_MinorNonHosp":9,"NF_NoInjury":45,"NF_Total":794,"TotalAccidents":1357,"P_Killed":604,"P_NF_Grievous":335,"P_NF_Minor":1073,"P_NF_NoInjury":1353,"P_Total":3365,"Animal_Killed":3,"Animal_Injured":11,"Year":2026},{"Month":"March","Fatal":613,"NF_Grievous":227,"NF_MinorHosp":496,"NF_MinorNonHosp":6,"NF_NoInjury":44,"NF_Total":773,"TotalAccidents":1386,"P_Killed":679,"P_NF_Grievous":343,"P_NF_Minor":1173,"P_NF_NoInjury":1343,"P_Total":3538,"Animal_Killed":10,"Animal_Injured":42,"Year":2026},{"Month":"April","Fatal":618,"NF_Grievous":244,"NF_MinorHosp":584,"NF_MinorNonHosp":8,"NF_NoInjury":53,"NF_Total":889,"TotalAccidents":1507,"P_Killed":681,"P_NF_Grievous":351,"P_NF_Minor":1323,"P_NF_NoInjury":1462,"P_Total":3817,"Animal_Killed":5,"Animal_Injured":15,"Year":2026},{"Month":"May","Fatal":662,"NF_Grievous":295,"NF_MinorHosp":583,"NF_MinorNonHosp":8,"NF_NoInjury":41,"NF_Total":927,"TotalAccidents":1589,"P_Killed":719,"P_NF_Grievous":428,"P_NF_Minor":1374,"P_NF_NoInjury":1521,"P_Total":4042,"Animal_Killed":25,"Animal_Injured":57,"Year":2026},{"Month":"June","Fatal":566,"NF_Grievous":200,"NF_MinorHosp":540,"NF_MinorNonHosp":17,"NF_NoInjury":33,"NF_Total":790,"TotalAccidents":1356,"P_Killed":616,"P_NF_Grievous":309,"P_NF_Minor":1213,"P_NF_NoInjury":1322,"P_Total":3460,"Animal_Killed":3,"Animal_Injured":8,"Year":2026},{"Month":"July","Fatal":127,"NF_Grievous":40,"NF_MinorHosp":102,"NF_MinorNonHosp":5,"NF_NoInjury":13,"NF_Total":160,"TotalAccidents":287,"P_Killed":140,"P_NF_Grievous":51,"P_NF_Minor":237,"P_NF_NoInjury":276,"P_Total":704,"Animal_Killed":0,"Animal_Injured":1,"Year":2026},{"Month":"August","Fatal":0,"NF_Grievous":0,"NF_MinorHosp":0,"NF_MinorNonHosp":0,"NF_NoInjury":0,"NF_Total":0,"TotalAccidents":0,"P_Killed":0,"P_NF_Grievous":0,"P_NF_Minor":0,"P_NF_NoInjury":0,"P_Total":0,"Animal_Killed":0,"Animal_Injured":0,"Year":2026},{"Month":"September","Fatal":0,"NF_Grievous":0,"NF_MinorHosp":0,"NF_MinorNonHosp":0,"NF_NoInjury":0,"NF_Total":0,"TotalAccidents":0,"P_Killed":0,"P_NF_Grievous":0,"P_NF_Minor":0,"P_NF_NoInjury":0,"P_Total":0,"Animal_Killed":0,"Animal_Injured":0,"Year":2026},{"Month":"October","Fatal":0,"NF_Grievous":0,"NF_MinorHosp":0,"NF_MinorNonHosp":0,"NF_NoInjury":0,"NF_Total":0,"TotalAccidents":0,"P_Killed":0,"P_NF_Grievous":0,"P_NF_Minor":0,"P_NF_NoInjury":0,"P_Total":0,"Animal_Killed":0,"Animal_Injured":0,"Year":2026},{"Month":"November","Fatal":0,"NF_Grievous":0,"NF_MinorHosp":0,"NF_MinorNonHosp":0,"NF_NoInjury":0,"NF_Total":0,"TotalAccidents":0,"P_Killed":0,"P_NF_Grievous":0,"P_NF_Minor":0,"P_NF_NoInjury":0,"P_Total":0,"Animal_Killed":0,"Animal_Injured":0,"Year":2026},{"Month":"December","Fatal":0,"NF_Grievous":0,"NF_MinorHosp":0,"NF_MinorNonHosp":0,"NF_NoInjury":0,"NF_Total":0,"TotalAccidents":0,"P_Killed":0,"P_NF_Grievous":0,"P_NF_Minor":0,"P_NF_NoInjury":0,"P_Total":0,"Animal_Killed":0,"Animal_Injured":0,"Year":2026},{"Month":"January","Fatal":637,"NF_Grievous":317,"NF_MinorHosp":580,"NF_MinorNonHosp":10,"NF_NoInjury":59,"NF_Total":966,"TotalAccidents":1603,"P_Killed":702,"P_NF_Grievous":437,"P_NF_Minor":1217,"P_NF_NoInjury":1464,"P_Total":3820,"Animal_Killed":30,"Animal_Injured":16,"Year":2025},{"Month":"February","Fatal":641,"NF_Grievous":279,"NF_MinorHosp":594,"NF_MinorNonHosp":5,"NF_NoInjury":54,"NF_Total":932,"TotalAccidents":1573,"P_Killed":693,"P_NF_Grievous":438,"P_NF_Minor":1315,"P_NF_NoInjury":1483,"P_Total":3929,"Animal_Killed":25,"Animal_Injured":8,"Year":2025},{"Month":"March","Fatal":674,"NF_Grievous":306,"NF_MinorHosp":650,"NF_MinorNonHosp":9,"NF_NoInjury":64,"NF_Total":1029,"TotalAccidents":1703,"P_Killed":747,"P_NF_Grievous":429,"P_NF_Minor":1415,"P_NF_NoInjury":1624,"P_Total":4215,"Animal_Killed":1,"Animal_Injured":5,"Year":2025},{"Month":"April","Fatal":678,"NF_Grievous":312,"NF_MinorHosp":591,"NF_MinorNonHosp":11,"NF_NoInjury":67,"NF_Total":981,"TotalAccidents":1659,"P_Killed":732,"P_NF_Grievous":437,"P_NF_Minor":1363,"P_NF_NoInjury":1584,"P_Total":4116,"Animal_Killed":7,"Animal_Injured":35,"Year":2025},{"Month":"May","Fatal":698,"NF_Grievous":314,"NF_MinorHosp":563,"NF_MinorNonHosp":8,"NF_NoInjury":53,"NF_Total":938,"TotalAccidents":1636,"P_Killed":790,"P_NF_Grievous":446,"P_NF_Minor":1362,"P_NF_NoInjury":1565,"P_Total":4163,"Animal_Killed":20,"Animal_Injured":12,"Year":2025},{"Month":"June","Fatal":655,"NF_Grievous":251,"NF_MinorHosp":588,"NF_MinorNonHosp":5,"NF_NoInjury":52,"NF_Total":896,"TotalAccidents":1551,"P_Killed":708,"P_NF_Grievous":380,"P_NF_Minor":1180,"P_NF_NoInjury":1484,"P_Total":3752,"Animal_Killed":4,"Animal_Injured":7,"Year":2025},{"Month":"July","Fatal":582,"NF_Grievous":255,"NF_MinorHosp":571,"NF_MinorNonHosp":7,"NF_NoInjury":51,"NF_Total":884,"TotalAccidents":1466,"P_Killed":638,"P_NF_Grievous":348,"P_NF_Minor":1100,"P_NF_NoInjury":1374,"P_Total":3460,"Animal_Killed":16,"Animal_Injured":25,"Year":2025},{"Month":"August","Fatal":637,"NF_Grievous":260,"NF_MinorHosp":564,"NF_MinorNonHosp":6,"NF_NoInjury":39,"NF_Total":869,"TotalAccidents":1506,"P_Killed":703,"P_NF_Grievous":363,"P_NF_Minor":1203,"P_NF_NoInjury":1468,"P_Total":3737,"Animal_Killed":3,"Animal_Injured":6,"Year":2025},{"Month":"September","Fatal":633,"NF_Grievous":204,"NF_MinorHosp":572,"NF_MinorNonHosp":9,"NF_NoInjury":48,"NF_Total":833,"TotalAccidents":1466,"P_Killed":680,"P_NF_Grievous":280,"P_NF_Minor":1181,"P_NF_NoInjury":1412,"P_Total":3553,"Animal_Killed":45,"Animal_Injured":40,"Year":2025},{"Month":"October","Fatal":606,"NF_Grievous":249,"NF_MinorHosp":585,"NF_MinorNonHosp":7,"NF_NoInjury":41,"NF_Total":882,"TotalAccidents":1488,"P_Killed":659,"P_NF_Grievous":337,"P_NF_Minor":1235,"P_NF_NoInjury":1461,"P_Total":3692,"Animal_Killed":1,"Animal_Injured":22,"Year":2025},{"Month":"November","Fatal":572,"NF_Grievous":248,"NF_MinorHosp":514,"NF_MinorNonHosp":7,"NF_NoInjury":36,"NF_Total":805,"TotalAccidents":1377,"P_Killed":635,"P_NF_Grievous":358,"P_NF_Minor":1136,"P_NF_NoInjury":1316,"P_Total":3445,"Animal_Killed":2,"Animal_Injured":13,"Year":2025},{"Month":"December","Fatal":576,"NF_Grievous":265,"NF_MinorHosp":482,"NF_MinorNonHosp":9,"NF_NoInjury":51,"NF_Total":807,"TotalAccidents":1383,"P_Killed":639,"P_NF_Grievous":339,"P_NF_Minor":976,"P_NF_NoInjury":1353,"P_Total":3307,"Animal_Killed":61,"Animal_Injured":14,"Year":2025},{"Month":"January","Fatal":636,"NF_Grievous":334,"NF_MinorHosp":507,"NF_MinorNonHosp":5,"NF_NoInjury":46,"NF_Total":892,"TotalAccidents":1528,"P_Killed":710,"P_NF_Grievous":461,"P_NF_Minor":1082,"P_NF_NoInjury":1366,"P_Total":3619,"Animal_Killed":25,"Animal_Injured":6,"Year":2024},{"Month":"February","Fatal":567,"NF_Grievous":313,"NF_MinorHosp":520,"NF_MinorNonHosp":9,"NF_NoInjury":58,"NF_Total":900,"TotalAccidents":1467,"P_Killed":628,"P_NF_Grievous":446,"P_NF_Minor":1184,"P_NF_NoInjury":1330,"P_Total":3588,"Animal_Killed":40,"Animal_Injured":12,"Year":2024},{"Month":"March","Fatal":690,"NF_Grievous":397,"NF_MinorHosp":626,"NF_MinorNonHosp":20,"NF_NoInjury":65,"NF_Total":1108,"TotalAccidents":1798,"P_Killed":750,"P_NF_Grievous":537,"P_NF_Minor":1430,"P_NF_NoInjury":1646,"P_Total":4363,"Animal_Killed":20,"Animal_Injured":9,"Year":2024},{"Month":"April","Fatal":630,"NF_Grievous":337,"NF_MinorHosp":573,"NF_MinorNonHosp":20,"NF_NoInjury":75,"NF_Total":1005,"TotalAccidents":1635,"P_Killed":692,"P_NF_Grievous":483,"P_NF_Minor":1242,"P_NF_NoInjury":1529,"P_Total":3946,"Animal_Killed":7,"Animal_Injured":9,"Year":2024},{"Month":"May","Fatal":654,"NF_Grievous":311,"NF_MinorHosp":540,"NF_MinorNonHosp":12,"NF_NoInjury":52,"NF_Total":915,"TotalAccidents":1569,"P_Killed":716,"P_NF_Grievous":454,"P_NF_Minor":1166,"P_NF_NoInjury":1429,"P_Total":3765,"Animal_Killed":1,"Animal_Injured":9,"Year":2024},{"Month":"June","Fatal":608,"NF_Grievous":287,"NF_MinorHosp":435,"NF_MinorNonHosp":13,"NF_NoInjury":45,"NF_Total":780,"TotalAccidents":1388,"P_Killed":660,"P_NF_Grievous":389,"P_NF_Minor":959,"P_NF_NoInjury":1274,"P_Total":3282,"Animal_Killed":10,"Animal_Injured":10,"Year":2024},{"Month":"July","Fatal":557,"NF_Grievous":247,"NF_MinorHosp":515,"NF_MinorNonHosp":9,"NF_NoInjury":52,"NF_Total":823,"TotalAccidents":1380,"P_Killed":607,"P_NF_Grievous":358,"P_NF_Minor":1087,"P_NF_NoInjury":1288,"P_Total":3340,"Animal_Killed":2,"Animal_Injured":13,"Year":2024},{"Month":"August","Fatal":623,"NF_Grievous":296,"NF_MinorHosp":620,"NF_MinorNonHosp":14,"NF_NoInjury":62,"NF_Total":992,"TotalAccidents":1615,"P_Killed":666,"P_NF_Grievous":384,"P_NF_Minor":1312,"P_NF_NoInjury":1522,"P_Total":3884,"Animal_Killed":30,"Animal_Injured":18,"Year":2024},{"Month":"September","Fatal":572,"NF_Grievous":273,"NF_MinorHosp":560,"NF_MinorNonHosp":13,"NF_NoInjury":51,"NF_Total":897,"TotalAccidents":1469,"P_Killed":635,"P_NF_Grievous":381,"P_NF_Minor":1304,"P_NF_NoInjury":1405,"P_Total":3725,"Animal_Killed":17,"Animal_Injured":10,"Year":2024},{"Month":"October","Fatal":674,"NF_Grievous":338,"NF_MinorHosp":655,"NF_MinorNonHosp":7,"NF_NoInjury":59,"NF_Total":1059,"TotalAccidents":1733,"P_Killed":737,"P_NF_Grievous":461,"P_NF_Minor":1387,"P_NF_NoInjury":1627,"P_Total":4212,"Animal_Killed":11,"Animal_Injured":13,"Year":2024},{"Month":"November","Fatal":615,"NF_Grievous":307,"NF_MinorHosp":598,"NF_MinorNonHosp":18,"NF_NoInjury":53,"NF_Total":976,"TotalAccidents":1591,"P_Killed":671,"P_NF_Grievous":393,"P_NF_Minor":1246,"P_NF_NoInjury":1531,"P_Total":3841,"Animal_Killed":4,"Animal_Injured":13,"Year":2024},{"Month":"December","Fatal":634,"NF_Grievous":292,"NF_MinorHosp":593,"NF_MinorNonHosp":15,"NF_NoInjury":55,"NF_Total":955,"TotalAccidents":1589,"P_Killed":671,"P_NF_Grievous":389,"P_NF_Minor":1256,"P_NF_NoInjury":1532,"P_Total":3848,"Animal_Killed":184,"Animal_Injured":9,"Year":2024},{"Month":"January","Fatal":601,"NF_Grievous":324,"NF_MinorHosp":674,"NF_MinorNonHosp":18,"NF_NoInjury":54,"NF_Total":1070,"TotalAccidents":1671,"P_Killed":698,"P_NF_Grievous":454,"P_NF_Minor":1488,"P_NF_NoInjury":1377,"P_Total":4017,"Animal_Killed":24,"Animal_Injured":0,"Year":2023},{"Month":"February","Fatal":588,"NF_Grievous":351,"NF_MinorHosp":491,"NF_MinorNonHosp":26,"NF_NoInjury":59,"NF_Total":927,"TotalAccidents":1515,"P_Killed":708,"P_NF_Grievous":467,"P_NF_Minor":1277,"P_NF_NoInjury":1189,"P_Total":3641,"Animal_Killed":5,"Animal_Injured":1,"Year":2023},{"Month":"March","Fatal":636,"NF_Grievous":332,"NF_MinorHosp":522,"NF_MinorNonHosp":13,"NF_NoInjury":66,"NF_Total":933,"TotalAccidents":1569,"P_Killed":743,"P_NF_Grievous":493,"P_NF_Minor":1296,"P_NF_NoInjury":1279,"P_Total":3811,"Animal_Killed":12,"Animal_Injured":7,"Year":2023},{"Month":"April","Fatal":629,"NF_Grievous":333,"NF_MinorHosp":536,"NF_MinorNonHosp":14,"NF_NoInjury":54,"NF_Total":937,"TotalAccidents":1566,"P_Killed":712,"P_NF_Grievous":519,"P_NF_Minor":1435,"P_NF_NoInjury":1377,"P_Total":4043,"Animal_Killed":8,"Animal_Injured":6,"Year":2023},{"Month":"May","Fatal":690,"NF_Grievous":362,"NF_MinorHosp":659,"NF_MinorNonHosp":9,"NF_NoInjury":68,"NF_Total":1098,"TotalAccidents":1788,"P_Killed":817,"P_NF_Grievous":524,"P_NF_Minor":1673,"P_NF_NoInjury":1599,"P_Total":4613,"Animal_Killed":71,"Animal_Injured":77,"Year":2023},{"Month":"June","Fatal":633,"NF_Grievous":297,"NF_MinorHosp":601,"NF_MinorNonHosp":5,"NF_NoInjury":64,"NF_Total":967,"TotalAccidents":1600,"P_Killed":734,"P_NF_Grievous":431,"P_NF_Minor":1398,"P_NF_NoInjury":1432,"P_Total":3995,"Animal_Killed":5,"Animal_Injured":7,"Year":2023},{"Month":"July","Fatal":625,"NF_Grievous":318,"NF_MinorHosp":572,"NF_MinorNonHosp":12,"NF_NoInjury":49,"NF_Total":951,"TotalAccidents":1576,"P_Killed":705,"P_NF_Grievous":390,"P_NF_Minor":1251,"P_NF_NoInjury":1201,"P_Total":3547,"Animal_Killed":4,"Animal_Injured":7,"Year":2023},{"Month":"August","Fatal":593,"NF_Grievous":297,"NF_MinorHosp":591,"NF_MinorNonHosp":12,"NF_NoInjury":57,"NF_Total":957,"TotalAccidents":1550,"P_Killed":650,"P_NF_Grievous":404,"P_NF_Minor":1148,"P_NF_NoInjury":1311,"P_Total":3513,"Animal_Killed":0,"Animal_Injured":2,"Year":2023},{"Month":"September","Fatal":557,"NF_Grievous":269,"NF_MinorHosp":568,"NF_MinorNonHosp":20,"NF_NoInjury":42,"NF_Total":899,"TotalAccidents":1456,"P_Killed":621,"P_NF_Grievous":387,"P_NF_Minor":1171,"P_NF_NoInjury":1355,"P_Total":3534,"Animal_Killed":5,"Animal_Injured":1,"Year":2023},{"Month":"October","Fatal":566,"NF_Grievous":267,"NF_MinorHosp":537,"NF_MinorNonHosp":8,"NF_NoInjury":44,"NF_Total":856,"TotalAccidents":1422,"P_Killed":607,"P_NF_Grievous":396,"P_NF_Minor":1140,"P_NF_NoInjury":1331,"P_Total":3474,"Animal_Killed":0,"Animal_Injured":3,"Year":2023},{"Month":"November","Fatal":552,"NF_Grievous":274,"NF_MinorHosp":506,"NF_MinorNonHosp":7,"NF_NoInjury":57,"NF_Total":844,"TotalAccidents":1396,"P_Killed":606,"P_NF_Grievous":376,"P_NF_Minor":1076,"P_NF_NoInjury":1267,"P_Total":3325,"Animal_Killed":3,"Animal_Injured":10,"Year":2023},{"Month":"December","Fatal":595,"NF_Grievous":306,"NF_MinorHosp":519,"NF_MinorNonHosp":11,"NF_NoInjury":51,"NF_Total":887,"TotalAccidents":1482,"P_Killed":647,"P_NF_Grievous":425,"P_NF_Minor":1129,"P_NF_NoInjury":1358,"P_Total":3559,"Animal_Killed":19,"Animal_Injured":4,"Year":2023}],"time":[{"TimeBand":"06.00 to 09.00 hrs","Fatal":376,"NF_Grievous":159,"NF_MinorHosp":354,"NF_MinorNonHosp":8,"NF_NoInjury":23,"NF_Total":544,"TotalAccidents":920,"P_Killed":411,"P_NF_Grievous":227,"P_NF_Minor":832,"P_NF_NoInjury":956,"P_Total":2426,"Animal_Killed":1,"Animal_Injured":4,"Year":2026},{"TimeBand":"09.00 to 12.00 hrs","Fatal":470,"NF_Grievous":239,"NF_MinorHosp":538,"NF_MinorNonHosp":7,"NF_NoInjury":46,"NF_Total":830,"TotalAccidents":1300,"P_Killed":501,"P_NF_Grievous":333,"P_NF_Minor":1178,"P_NF_NoInjury":1304,"P_Total":3316,"Animal_Killed":1,"Animal_Injured":6,"Year":2026},{"TimeBand":"12.00 to 15.00 hrs","Fatal":502,"NF_Grievous":262,"NF_MinorHosp":507,"NF_MinorNonHosp":9,"NF_NoInjury":37,"NF_Total":815,"TotalAccidents":1317,"P_Killed":533,"P_NF_Grievous":364,"P_NF_Minor":1169,"P_NF_NoInjury":1274,"P_Total":3340,"Animal_Killed":0,"Animal_Injured":8,"Year":2026},{"TimeBand":"15.00 to 18.00 hrs","Fatal":633,"NF_Grievous":265,"NF_MinorHosp":612,"NF_MinorNonHosp":15,"NF_NoInjury":56,"NF_Total":948,"TotalAccidents":1581,"P_Killed":691,"P_NF_Grievous":403,"P_NF_Minor":1393,"P_NF_NoInjury":1580,"P_Total":4067,"Animal_Killed":9,"Animal_Injured":5,"Year":2026},{"TimeBand":"18.00 to 21.00 hrs","Fatal":808,"NF_Grievous":313,"NF_MinorHosp":730,"NF_MinorNonHosp":14,"NF_NoInjury":46,"NF_Total":1103,"TotalAccidents":1911,"P_Killed":865,"P_NF_Grievous":441,"P_NF_Minor":1448,"P_NF_NoInjury":1802,"P_Total":4556,"Animal_Killed":30,"Animal_Injured":64,"Year":2026},{"TimeBand":"21.00 to 24.00 hrs","Fatal":474,"NF_Grievous":147,"NF_MinorHosp":333,"NF_MinorNonHosp":5,"NF_NoInjury":27,"NF_Total":512,"TotalAccidents":986,"P_Killed":509,"P_NF_Grievous":210,"P_NF_Minor":636,"P_NF_NoInjury":876,"P_Total":2231,"Animal_Killed":1,"Animal_Injured":41,"Year":2026},{"TimeBand":"00.00 to 03.00 hrs","Fatal":237,"NF_Grievous":60,"NF_MinorHosp":122,"NF_MinorNonHosp":1,"NF_NoInjury":19,"NF_Total":202,"TotalAccidents":439,"P_Killed":267,"P_NF_Grievous":97,"P_NF_Minor":450,"P_NF_NoInjury":420,"P_Total":1234,"Animal_Killed":34,"Animal_Injured":21,"Year":2026},{"TimeBand":"03.00 to 06.00 hrs","Fatal":260,"NF_Grievous":83,"NF_MinorHosp":149,"NF_MinorNonHosp":4,"NF_NoInjury":20,"NF_Total":256,"TotalAccidents":516,"P_Killed":306,"P_NF_Grievous":127,"P_NF_Minor":512,"P_NF_NoInjury":505,"P_Total":1450,"Animal_Killed":58,"Animal_Injured":36,"Year":2026},{"TimeBand":"06.00 to 09.00 hrs","Fatal":738,"NF_Grievous":383,"NF_MinorHosp":667,"NF_MinorNonHosp":13,"NF_NoInjury":42,"NF_Total":1105,"TotalAccidents":1843,"P_Killed":796,"P_NF_Grievous":515,"P_NF_Minor":1608,"P_NF_NoInjury":1822,"P_Total":4741,"Animal_Killed":1,"Animal_Injured":12,"Year":2025},{"TimeBand":"09.00 to 12.00 hrs","Fatal":958,"NF_Grievous":512,"NF_MinorHosp":1089,"NF_MinorNonHosp":14,"NF_NoInjury":116,"NF_Total":1731,"TotalAccidents":2689,"P_Killed":1034,"P_NF_Grievous":676,"P_NF_Minor":2141,"P_NF_NoInjury":2714,"P_Total":6565,"Animal_Killed":42,"Animal_Injured":50,"Year":2025},{"TimeBand":"12.00 to 15.00 hrs","Fatal":1033,"NF_Grievous":517,"NF_MinorHosp":1052,"NF_MinorNonHosp":12,"NF_NoInjury":100,"NF_Total":1681,"TotalAccidents":2714,"P_Killed":1147,"P_NF_Grievous":713,"P_NF_Minor":2256,"P_NF_NoInjury":2678,"P_Total":6794,"Animal_Killed":4,"Animal_Injured":30,"Year":2025},{"TimeBand":"15.00 to 18.00 hrs","Fatal":1267,"NF_Grievous":579,"NF_MinorHosp":1299,"NF_MinorNonHosp":22,"NF_NoInjury":114,"NF_Total":2014,"TotalAccidents":3281,"P_Killed":1382,"P_NF_Grievous":809,"P_NF_Minor":2832,"P_NF_NoInjury":3141,"P_Total":8164,"Animal_Killed":29,"Animal_Injured":13,"Year":2025},{"TimeBand":"18.00 to 21.00 hrs","Fatal":1694,"NF_Grievous":737,"NF_MinorHosp":1521,"NF_MinorNonHosp":18,"NF_NoInjury":94,"NF_Total":2370,"TotalAccidents":4064,"P_Killed":1844,"P_NF_Grievous":1044,"P_NF_Minor":2817,"P_NF_NoInjury":3771,"P_Total":9476,"Animal_Killed":59,"Animal_Injured":38,"Year":2025},{"TimeBand":"21.00 to 24.00 hrs","Fatal":964,"NF_Grievous":305,"NF_MinorHosp":714,"NF_MinorNonHosp":9,"NF_NoInjury":74,"NF_Total":1102,"TotalAccidents":2066,"P_Killed":1033,"P_NF_Grievous":443,"P_NF_Minor":1352,"P_NF_NoInjury":1842,"P_Total":4670,"Animal_Killed":11,"Animal_Injured":26,"Year":2025},{"TimeBand":"00.00 to 03.00 hrs","Fatal":431,"NF_Grievous":94,"NF_MinorHosp":199,"NF_MinorNonHosp":3,"NF_NoInjury":39,"NF_Total":335,"TotalAccidents":766,"P_Killed":505,"P_NF_Grievous":167,"P_NF_Minor":625,"P_NF_NoInjury":684,"P_Total":1981,"Animal_Killed":6,"Animal_Injured":8,"Year":2025},{"TimeBand":"03.00 to 06.00 hrs","Fatal":504,"NF_Grievous":133,"NF_MinorHosp":313,"NF_MinorNonHosp":2,"NF_NoInjury":36,"NF_Total":484,"TotalAccidents":988,"P_Killed":585,"P_NF_Grievous":225,"P_NF_Minor":1052,"P_NF_NoInjury":936,"P_Total":2798,"Animal_Killed":63,"Animal_Injured":26,"Year":2025},{"TimeBand":"06.00 to 09.00 hrs","Fatal":767,"NF_Grievous":421,"NF_MinorHosp":641,"NF_MinorNonHosp":14,"NF_NoInjury":60,"NF_Total":1136,"TotalAccidents":1903,"P_Killed":845,"P_NF_Grievous":563,"P_NF_Minor":1589,"P_NF_NoInjury":1849,"P_Total":4846,"Animal_Killed":3,"Animal_Injured":9,"Year":2024},{"TimeBand":"09.00 to 12.00 hrs","Fatal":887,"NF_Grievous":579,"NF_MinorHosp":1047,"NF_MinorNonHosp":23,"NF_NoInjury":110,"NF_Total":1759,"TotalAccidents":2646,"P_Killed":947,"P_NF_Grievous":728,"P_NF_Minor":2151,"P_NF_NoInjury":2627,"P_Total":6453,"Animal_Killed":4,"Animal_Injured":12,"Year":2024},{"TimeBand":"12.00 to 15.00 hrs","Fatal":947,"NF_Grievous":573,"NF_MinorHosp":1115,"NF_MinorNonHosp":24,"NF_NoInjury":94,"NF_Total":1806,"TotalAccidents":2753,"P_Killed":1025,"P_NF_Grievous":812,"P_NF_Minor":2527,"P_NF_NoInjury":2614,"P_Total":6978,"Animal_Killed":3,"Animal_Injured":15,"Year":2024},{"TimeBand":"15.00 to 18.00 hrs","Fatal":1246,"NF_Grievous":709,"NF_MinorHosp":1249,"NF_MinorNonHosp":40,"NF_NoInjury":125,"NF_Total":2123,"TotalAccidents":3369,"P_Killed":1363,"P_NF_Grievous":995,"P_NF_Minor":2794,"P_NF_NoInjury":3180,"P_Total":8332,"Animal_Killed":8,"Animal_Injured":18,"Year":2024},{"TimeBand":"18.00 to 21.00 hrs","Fatal":1739,"NF_Grievous":855,"NF_MinorHosp":1485,"NF_MinorNonHosp":24,"NF_NoInjury":115,"NF_Total":2479,"TotalAccidents":4218,"P_Killed":1858,"P_NF_Grievous":1123,"P_NF_Minor":2761,"P_NF_NoInjury":3782,"P_Total":9524,"Animal_Killed":52,"Animal_Injured":44,"Year":2024},{"TimeBand":"21.00 to 24.00 hrs","Fatal":966,"NF_Grievous":355,"NF_MinorHosp":686,"NF_MinorNonHosp":20,"NF_NoInjury":64,"NF_Total":1125,"TotalAccidents":2091,"P_Killed":1071,"P_NF_Grievous":502,"P_NF_Minor":1278,"P_NF_NoInjury":1770,"P_Total":4621,"Animal_Killed":59,"Animal_Injured":15,"Year":2024},{"TimeBand":"00.00 to 03.00 hrs","Fatal":401,"NF_Grievous":105,"NF_MinorHosp":208,"NF_MinorNonHosp":2,"NF_NoInjury":53,"NF_Total":368,"TotalAccidents":769,"P_Killed":450,"P_NF_Grievous":161,"P_NF_Minor":673,"P_NF_NoInjury":697,"P_Total":1981,"Animal_Killed":14,"Animal_Injured":6,"Year":2024},{"TimeBand":"03.00 to 06.00 hrs","Fatal":507,"NF_Grievous":135,"NF_MinorHosp":311,"NF_MinorNonHosp":8,"NF_NoInjury":52,"NF_Total":506,"TotalAccidents":1013,"P_Killed":584,"P_NF_Grievous":252,"P_NF_Minor":882,"P_NF_NoInjury":960,"P_Total":2678,"Animal_Killed":208,"Animal_Injured":12,"Year":2024},{"TimeBand":"06.00 to 09.00 hrs","Fatal":724,"NF_Grievous":424,"NF_MinorHosp":733,"NF_MinorNonHosp":12,"NF_NoInjury":54,"NF_Total":1223,"TotalAccidents":1947,"P_Killed":816,"P_NF_Grievous":592,"P_NF_Minor":1679,"P_NF_NoInjury":1826,"P_Total":4913,"Animal_Killed":1,"Animal_Injured":6,"Year":2023},{"TimeBand":"09.00 to 12.00 hrs","Fatal":853,"NF_Grievous":583,"NF_MinorHosp":1049,"NF_MinorNonHosp":32,"NF_NoInjury":110,"NF_Total":1774,"TotalAccidents":2627,"P_Killed":953,"P_NF_Grievous":823,"P_NF_Minor":2250,"P_NF_NoInjury":2431,"P_Total":6457,"Animal_Killed":6,"Animal_Injured":7,"Year":2023},{"TimeBand":"12.00 to 15.00 hrs","Fatal":978,"NF_Grievous":581,"NF_MinorHosp":1115,"NF_MinorNonHosp":18,"NF_NoInjury":98,"NF_Total":1812,"TotalAccidents":2790,"P_Killed":1124,"P_NF_Grievous":790,"P_NF_Minor":2574,"P_NF_NoInjury":2412,"P_Total":6900,"Animal_Killed":1,"Animal_Injured":7,"Year":2023},{"TimeBand":"15.00 to 18.00 hrs","Fatal":1213,"NF_Grievous":671,"NF_MinorHosp":1216,"NF_MinorNonHosp":31,"NF_NoInjury":116,"NF_Total":2034,"TotalAccidents":3247,"P_Killed":1384,"P_NF_Grievous":951,"P_NF_Minor":2877,"P_NF_NoInjury":2846,"P_Total":8058,"Animal_Killed":3,"Animal_Injured":2,"Year":2023},{"TimeBand":"18.00 to 21.00 hrs","Fatal":1706,"NF_Grievous":797,"NF_MinorHosp":1461,"NF_MinorNonHosp":39,"NF_NoInjury":112,"NF_Total":2409,"TotalAccidents":4115,"P_Killed":1896,"P_NF_Grievous":1093,"P_NF_Minor":3041,"P_NF_NoInjury":3396,"P_Total":9426,"Animal_Killed":13,"Animal_Injured":15,"Year":2023},{"TimeBand":"21.00 to 24.00 hrs","Fatal":899,"NF_Grievous":393,"NF_MinorHosp":710,"NF_MinorNonHosp":14,"NF_NoInjury":89,"NF_Total":1206,"TotalAccidents":2105,"P_Killed":1021,"P_NF_Grievous":560,"P_NF_Minor":1548,"P_NF_NoInjury":1671,"P_Total":4800,"Animal_Killed":13,"Animal_Injured":7,"Year":2023},{"TimeBand":"00.00 to 03.00 hrs","Fatal":411,"NF_Grievous":141,"NF_MinorHosp":211,"NF_MinorNonHosp":4,"NF_NoInjury":44,"NF_Total":400,"TotalAccidents":811,"P_Killed":485,"P_NF_Grievous":220,"P_NF_Minor":651,"P_NF_NoInjury":649,"P_Total":2005,"Animal_Killed":70,"Animal_Injured":69,"Year":2023},{"TimeBand":"03.00 to 06.00 hrs","Fatal":481,"NF_Grievous":140,"NF_MinorHosp":281,"NF_MinorNonHosp":5,"NF_NoInjury":42,"NF_Total":468,"TotalAccidents":949,"P_Killed":569,"P_NF_Grievous":237,"P_NF_Minor":862,"P_NF_NoInjury":845,"P_Total":2513,"Animal_Killed":49,"Animal_Injured":12,"Year":2023}],"district":[{"SNo":"1","Code":"057","District":"ALLURI SEETHA RAMA RAJU","Fatal":134,"NF_Grievous":60,"NF_MinorHosp":34,"NF_MinorNonHosp":1,"NF_NoInjury":0,"NF_Total":95,"TotalAccidents":229,"FIR_Filed_Raw":223,"MACT_Proceeded":23,"Pending":31,"Completed":198,"P_Killed":153,"P_NF_Grievous":145,"P_NF_Minor":275,"P_NF_NoInjury":166,"P_Total":739,"Vehicle_Total":330,"Animal_Killed":0,"Animal_Injured":1,"FIR_Pct":97.4,"Year":2023},{"SNo":"2","Code":"035","District":"ANAKAPALLI","Fatal":281,"NF_Grievous":338,"NF_MinorHosp":74,"NF_MinorNonHosp":6,"NF_NoInjury":2,"NF_Total":420,"TotalAccidents":701,"FIR_Filed_Raw":697,"MACT_Proceeded":51,"Pending":0,"Completed":701,"P_Killed":312,"P_NF_Grievous":433,"P_NF_Minor":330,"P_NF_NoInjury":508,"P_Total":1583,"Vehicle_Total":1048,"Animal_Killed":0,"Animal_Injured":1,"FIR_Pct":99.4,"Year":2023},{"SNo":"3","Code":"012","District":"ANANTAPUR","Fatal":333,"NF_Grievous":122,"NF_MinorHosp":91,"NF_MinorNonHosp":5,"NF_NoInjury":3,"NF_Total":221,"TotalAccidents":554,"FIR_Filed_Raw":515,"MACT_Proceeded":61,"Pending":0,"Completed":554,"P_Killed":384,"P_NF_Grievous":222,"P_NF_Minor":519,"P_NF_NoInjury":442,"P_Total":1567,"Vehicle_Total":894,"Animal_Killed":7,"Animal_Injured":2,"FIR_Pct":93,"Year":2023},{"SNo":"4","Code":"058","District":"ANNAMAYYA","Fatal":279,"NF_Grievous":90,"NF_MinorHosp":233,"NF_MinorNonHosp":10,"NF_NoInjury":4,"NF_Total":337,"TotalAccidents":616,"FIR_Filed_Raw":616,"MACT_Proceeded":36,"Pending":0,"Completed":616,"P_Killed":311,"P_NF_Grievous":135,"P_NF_Minor":674,"P_NF_NoInjury":539,"P_Total":1659,"Vehicle_Total":1019,"Animal_Killed":1,"Animal_Injured":1,"FIR_Pct":100,"Year":2023},{"SNo":"5","Code":"019","District":"BAPATLA","Fatal":129,"NF_Grievous":43,"NF_MinorHosp":243,"NF_MinorNonHosp":8,"NF_NoInjury":5,"NF_Total":299,"TotalAccidents":428,"FIR_Filed_Raw":417,"MACT_Proceeded":27,"Pending":12,"Completed":416,"P_Killed":149,"P_NF_Grievous":51,"P_NF_Minor":409,"P_NF_NoInjury":367,"P_Total":976,"Vehicle_Total":687,"Animal_Killed":0,"Animal_Injured":2,"FIR_Pct":97.4,"Year":2023},{"SNo":"6","Code":"014","District":"CHITTOOR","Fatal":286,"NF_Grievous":100,"NF_MinorHosp":249,"NF_MinorNonHosp":4,"NF_NoInjury":29,"NF_Total":382,"TotalAccidents":668,"FIR_Filed_Raw":665,"MACT_Proceeded":50,"Pending":0,"Completed":668,"P_Killed":324,"P_NF_Grievous":169,"P_NF_Minor":603,"P_NF_NoInjury":585,"P_Total":1681,"Vehicle_Total":1096,"Animal_Killed":0,"Animal_Injured":2,"FIR_Pct":99.6,"Year":2023},{"SNo":"7","Code":"042","District":"EAST GODAVARI","Fatal":337,"NF_Grievous":275,"NF_MinorHosp":295,"NF_MinorNonHosp":5,"NF_NoInjury":1,"NF_Total":576,"TotalAccidents":913,"FIR_Filed_Raw":886,"MACT_Proceeded":25,"Pending":1,"Completed":912,"P_Killed":372,"P_NF_Grievous":379,"P_NF_Minor":610,"P_NF_NoInjury":804,"P_Total":2165,"Vehicle_Total":1555,"Animal_Killed":1,"Animal_Injured":2,"FIR_Pct":97,"Year":2023},{"SNo":"8","Code":"059","District":"ELURU","Fatal":245,"NF_Grievous":193,"NF_MinorHosp":189,"NF_MinorNonHosp":5,"NF_NoInjury":4,"NF_Total":391,"TotalAccidents":636,"FIR_Filed_Raw":611,"MACT_Proceeded":22,"Pending":0,"Completed":636,"P_Killed":278,"P_NF_Grievous":251,"P_NF_Minor":363,"P_NF_NoInjury":523,"P_Total":1415,"Vehicle_Total":1046,"Animal_Killed":0,"Animal_Injured":5,"FIR_Pct":96.1,"Year":2023},{"SNo":"9","Code":"021","District":"GRP VIJAYAWADA","Fatal":0,"NF_Grievous":0,"NF_MinorHosp":0,"NF_MinorNonHosp":0,"NF_NoInjury":0,"NF_Total":0,"TotalAccidents":0,"FIR_Filed_Raw":0,"MACT_Proceeded":0,"Pending":0,"Completed":0,"P_Killed":0,"P_NF_Grievous":0,"P_NF_Minor":0,"P_NF_NoInjury":0,"P_Total":0,"Vehicle_Total":0,"Animal_Killed":0,"Animal_Injured":0,"FIR_Pct":null,"Year":2023},{"SNo":"10","Code":"043","District":"GUNTUR","Fatal":329,"NF_Grievous":83,"NF_MinorHosp":554,"NF_MinorNonHosp":11,"NF_NoInjury":124,"NF_Total":772,"TotalAccidents":1101,"FIR_Filed_Raw":1082,"MACT_Proceeded":41,"Pending":108,"Completed":993,"P_Killed":378,"P_NF_Grievous":115,"P_NF_Minor":892,"P_NF_NoInjury":886,"P_Total":2271,"Vehicle_Total":1656,"Animal_Killed":5,"Animal_Injured":4,"FIR_Pct":98.3,"Year":2023},{"SNo":"11","Code":"017","District":"KAKINADA","Fatal":295,"NF_Grievous":118,"NF_MinorHosp":334,"NF_MinorNonHosp":6,"NF_NoInjury":26,"NF_Total":484,"TotalAccidents":779,"FIR_Filed_Raw":778,"MACT_Proceeded":20,"Pending":1,"Completed":778,"P_Killed":339,"P_NF_Grievous":147,"P_NF_Minor":700,"P_NF_NoInjury":762,"P_Total":1948,"Vehicle_Total":1330,"Animal_Killed":0,"Animal_Injured":2,"FIR_Pct":99.9,"Year":2023},{"SNo":"12","Code":"060","District":"KONASEEMA","Fatal":168,"NF_Grievous":142,"NF_MinorHosp":268,"NF_MinorNonHosp":15,"NF_NoInjury":1,"NF_Total":426,"TotalAccidents":594,"FIR_Filed_Raw":592,"MACT_Proceeded":12,"Pending":0,"Completed":594,"P_Killed":182,"P_NF_Grievous":177,"P_NF_Minor":586,"P_NF_NoInjury":497,"P_Total":1442,"Vehicle_Total":981,"Animal_Killed":2,"Animal_Injured":0,"FIR_Pct":99.7,"Year":2023},{"SNo":"13","Code":"026","District":"KRISHNA","Fatal":265,"NF_Grievous":113,"NF_MinorHosp":475,"NF_MinorNonHosp":14,"NF_NoInjury":81,"NF_Total":683,"TotalAccidents":948,"FIR_Filed_Raw":948,"MACT_Proceeded":24,"Pending":4,"Completed":944,"P_Killed":283,"P_NF_Grievous":143,"P_NF_Minor":782,"P_NF_NoInjury":870,"P_Total":2078,"Vehicle_Total":1522,"Animal_Killed":2,"Animal_Injured":6,"FIR_Pct":100,"Year":2023},{"SNo":"14","Code":"027","District":"KURNOOL","Fatal":244,"NF_Grievous":86,"NF_MinorHosp":185,"NF_MinorNonHosp":1,"NF_NoInjury":7,"NF_Total":279,"TotalAccidents":523,"FIR_Filed_Raw":501,"MACT_Proceeded":42,"Pending":1,"Completed":522,"P_Killed":290,"P_NF_Grievous":164,"P_NF_Minor":518,"P_NF_NoInjury":424,"P_Total":1396,"Vehicle_Total":866,"Animal_Killed":2,"Animal_Injured":2,"FIR_Pct":95.8,"Year":2023},{"SNo":"15","Code":"061","District":"MANYAM","Fatal":87,"NF_Grievous":67,"NF_MinorHosp":126,"NF_MinorNonHosp":2,"NF_NoInjury":12,"NF_Total":207,"TotalAccidents":294,"FIR_Filed_Raw":294,"MACT_Proceeded":26,"Pending":0,"Completed":294,"P_Killed":99,"P_NF_Grievous":103,"P_NF_Minor":348,"P_NF_NoInjury":277,"P_Total":827,"Vehicle_Total":462,"Animal_Killed":16,"Animal_Injured":3,"FIR_Pct":100,"Year":2023},{"SNo":"16","Code":"039","District":"NANDAMURI TARAKA RAMARAO","Fatal":351,"NF_Grievous":334,"NF_MinorHosp":666,"NF_MinorNonHosp":10,"NF_NoInjury":189,"NF_Total":1199,"TotalAccidents":1550,"FIR_Filed_Raw":1531,"MACT_Proceeded":28,"Pending":3,"Completed":1547,"P_Killed":392,"P_NF_Grievous":397,"P_NF_Minor":1076,"P_NF_NoInjury":1572,"P_Total":3437,"Vehicle_Total":2501,"Animal_Killed":0,"Animal_Injured":3,"FIR_Pct":98.8,"Year":2023},{"SNo":"17","Code":"062","District":"NANDYAL","Fatal":302,"NF_Grievous":60,"NF_MinorHosp":199,"NF_MinorNonHosp":4,"NF_NoInjury":3,"NF_Total":266,"TotalAccidents":568,"FIR_Filed_Raw":557,"MACT_Proceeded":47,"Pending":1,"Completed":567,"P_Killed":339,"P_NF_Grievous":115,"P_NF_Minor":576,"P_NF_NoInjury":480,"P_Total":1510,"Vehicle_Total":921,"Animal_Killed":7,"Animal_Injured":2,"FIR_Pct":98.1,"Year":2023},{"SNo":"18","Code":"063","District":"PALNADU","Fatal":376,"NF_Grievous":63,"NF_MinorHosp":133,"NF_MinorNonHosp":5,"NF_NoInjury":4,"NF_Total":205,"TotalAccidents":581,"FIR_Filed_Raw":568,"MACT_Proceeded":45,"Pending":4,"Completed":577,"P_Killed":427,"P_NF_Grievous":121,"P_NF_Minor":389,"P_NF_NoInjury":408,"P_Total":1345,"Vehicle_Total":888,"Animal_Killed":6,"Animal_Injured":0,"FIR_Pct":97.8,"Year":2023},{"SNo":"19","Code":"033","District":"PRAKASHAM","Fatal":481,"NF_Grievous":73,"NF_MinorHosp":551,"NF_MinorNonHosp":17,"NF_NoInjury":47,"NF_Total":688,"TotalAccidents":1169,"FIR_Filed_Raw":1161,"MACT_Proceeded":41,"Pending":3,"Completed":1166,"P_Killed":559,"P_NF_Grievous":121,"P_NF_Minor":1216,"P_NF_NoInjury":1062,"P_Total":2958,"Vehicle_Total":1969,"Animal_Killed":9,"Animal_Injured":7,"FIR_Pct":99.3,"Year":2023},{"SNo":"20","Code":"031","District":"SPSR NELLORE","Fatal":397,"NF_Grievous":165,"NF_MinorHosp":311,"NF_MinorNonHosp":6,"NF_NoInjury":89,"NF_Total":571,"TotalAccidents":968,"FIR_Filed_Raw":962,"MACT_Proceeded":34,"Pending":0,"Completed":968,"P_Killed":439,"P_NF_Grievous":238,"P_NF_Minor":789,"P_NF_NoInjury":866,"P_Total":2332,"Vehicle_Total":1503,"Animal_Killed":6,"Animal_Injured":4,"FIR_Pct":99.4,"Year":2023},{"SNo":"21","Code":"034","District":"SRIKAKULAM","Fatal":284,"NF_Grievous":293,"NF_MinorHosp":266,"NF_MinorNonHosp":6,"NF_NoInjury":10,"NF_Total":575,"TotalAccidents":859,"FIR_Filed_Raw":852,"MACT_Proceeded":58,"Pending":0,"Completed":859,"P_Killed":320,"P_NF_Grievous":401,"P_NF_Minor":632,"P_NF_NoInjury":630,"P_Total":1983,"Vehicle_Total":1265,"Animal_Killed":65,"Animal_Injured":67,"FIR_Pct":99.2,"Year":2023},{"SNo":"22","Code":"064","District":"SRI SATYA SAI","Fatal":319,"NF_Grievous":75,"NF_MinorHosp":143,"NF_MinorNonHosp":3,"NF_NoInjury":0,"NF_Total":221,"TotalAccidents":540,"FIR_Filed_Raw":532,"MACT_Proceeded":44,"Pending":0,"Completed":540,"P_Killed":378,"P_NF_Grievous":152,"P_NF_Minor":475,"P_NF_NoInjury":414,"P_Total":1419,"Vehicle_Total":819,"Animal_Killed":0,"Animal_Injured":0,"FIR_Pct":98.5,"Year":2023},{"SNo":"23","Code":"045","District":"TIRUPATHI","Fatal":381,"NF_Grievous":33,"NF_MinorHosp":210,"NF_MinorNonHosp":2,"NF_NoInjury":11,"NF_Total":256,"TotalAccidents":637,"FIR_Filed_Raw":576,"MACT_Proceeded":44,"Pending":0,"Completed":637,"P_Killed":473,"P_NF_Grievous":79,"P_NF_Minor":572,"P_NF_NoInjury":560,"P_Total":1684,"Vehicle_Total":1022,"Animal_Killed":1,"Animal_Injured":1,"FIR_Pct":90.4,"Year":2023},{"SNo":"24","Code":"038","District":"VISHAKHAPATNAM","Fatal":188,"NF_Grievous":388,"NF_MinorHosp":162,"NF_MinorNonHosp":1,"NF_NoInjury":8,"NF_Total":559,"TotalAccidents":747,"FIR_Filed_Raw":461,"MACT_Proceeded":60,"Pending":75,"Completed":672,"P_Killed":209,"P_NF_Grievous":455,"P_NF_Minor":318,"P_NF_NoInjury":680,"P_Total":1662,"Vehicle_Total":1146,"Animal_Killed":1,"Animal_Injured":2,"FIR_Pct":61.7,"Year":2023},{"SNo":"25","Code":"037","District":"VIZIANAGARAM","Fatal":205,"NF_Grievous":185,"NF_MinorHosp":272,"NF_MinorNonHosp":5,"NF_NoInjury":4,"NF_Total":466,"TotalAccidents":671,"FIR_Filed_Raw":671,"MACT_Proceeded":23,"Pending":0,"Completed":671,"P_Killed":226,"P_NF_Grievous":234,"P_NF_Minor":617,"P_NF_NoInjury":582,"P_Total":1659,"Vehicle_Total":1079,"Animal_Killed":24,"Animal_Injured":1,"FIR_Pct":100,"Year":2023},{"SNo":"26","Code":"018","District":"WEST GODAVARI","Fatal":209,"NF_Grievous":218,"NF_MinorHosp":180,"NF_MinorNonHosp":3,"NF_NoInjury":1,"NF_Total":402,"TotalAccidents":611,"FIR_Filed_Raw":611,"MACT_Proceeded":27,"Pending":1,"Completed":610,"P_Killed":225,"P_NF_Grievous":302,"P_NF_Minor":405,"P_NF_NoInjury":459,"P_Total":1391,"Vehicle_Total":977,"Animal_Killed":1,"Animal_Injured":2,"FIR_Pct":100,"Year":2023},{"SNo":"27","Code":"016","District":"YSR KADAPA","Fatal":360,"NF_Grievous":13,"NF_MinorHosp":333,"NF_MinorNonHosp":0,"NF_NoInjury":0,"NF_Total":346,"TotalAccidents":706,"FIR_Filed_Raw":706,"MACT_Proceeded":14,"Pending":0,"Completed":706,"P_Killed":407,"P_NF_Grievous":17,"P_NF_Minor":808,"P_NF_NoInjury":713,"P_Total":1945,"Vehicle_Total":1181,"Animal_Killed":0,"Animal_Injured":3,"FIR_Pct":100,"Year":2023},{"SNo":"1","Code":"057","District":"ALLURI SEETHA RAMA RAJU","Fatal":163,"NF_Grievous":51,"NF_MinorHosp":33,"NF_MinorNonHosp":1,"NF_NoInjury":5,"NF_Total":90,"TotalAccidents":253,"FIR_Filed_Raw":250,"MACT_Proceeded":62,"Pending":8,"Completed":245,"P_Killed":183,"P_NF_Grievous":146,"P_NF_Minor":223,"P_NF_NoInjury":194,"P_Total":746,"Vehicle_Total":361,"Animal_Killed":0,"Animal_Injured":3,"FIR_Pct":98.8,"Year":2024},{"SNo":"2","Code":"035","District":"ANAKAPALLI","Fatal":256,"NF_Grievous":354,"NF_MinorHosp":73,"NF_MinorNonHosp":1,"NF_NoInjury":5,"NF_Total":433,"TotalAccidents":689,"FIR_Filed_Raw":678,"MACT_Proceeded":139,"Pending":0,"Completed":689,"P_Killed":274,"P_NF_Grievous":492,"P_NF_Minor":261,"P_NF_NoInjury":596,"P_Total":1623,"Vehicle_Total":1090,"Animal_Killed":2,"Animal_Injured":5,"FIR_Pct":98.4,"Year":2024},{"SNo":"3","Code":"012","District":"ANANTAPUR","Fatal":300,"NF_Grievous":133,"NF_MinorHosp":117,"NF_MinorNonHosp":3,"NF_NoInjury":26,"NF_Total":279,"TotalAccidents":579,"FIR_Filed_Raw":548,"MACT_Proceeded":67,"Pending":0,"Completed":579,"P_Killed":353,"P_NF_Grievous":223,"P_NF_Minor":469,"P_NF_NoInjury":541,"P_Total":1586,"Vehicle_Total":920,"Animal_Killed":58,"Animal_Injured":11,"FIR_Pct":94.6,"Year":2024},{"SNo":"4","Code":"058","District":"ANNAMAYYA","Fatal":282,"NF_Grievous":80,"NF_MinorHosp":214,"NF_MinorNonHosp":3,"NF_NoInjury":3,"NF_Total":300,"TotalAccidents":582,"FIR_Filed_Raw":582,"MACT_Proceeded":47,"Pending":0,"Completed":582,"P_Killed":308,"P_NF_Grievous":137,"P_NF_Minor":549,"P_NF_NoInjury":528,"P_Total":1522,"Vehicle_Total":956,"Animal_Killed":0,"Animal_Injured":1,"FIR_Pct":100,"Year":2024},{"SNo":"5","Code":"019","District":"BAPATLA","Fatal":137,"NF_Grievous":24,"NF_MinorHosp":241,"NF_MinorNonHosp":9,"NF_NoInjury":7,"NF_Total":281,"TotalAccidents":418,"FIR_Filed_Raw":383,"MACT_Proceeded":36,"Pending":24,"Completed":394,"P_Killed":150,"P_NF_Grievous":39,"P_NF_Minor":413,"P_NF_NoInjury":361,"P_Total":963,"Vehicle_Total":664,"Animal_Killed":0,"Animal_Injured":2,"FIR_Pct":91.6,"Year":2024},{"SNo":"6","Code":"014","District":"CHITTOOR","Fatal":331,"NF_Grievous":87,"NF_MinorHosp":251,"NF_MinorNonHosp":3,"NF_NoInjury":26,"NF_Total":367,"TotalAccidents":698,"FIR_Filed_Raw":698,"MACT_Proceeded":86,"Pending":0,"Completed":698,"P_Killed":364,"P_NF_Grievous":165,"P_NF_Minor":635,"P_NF_NoInjury":628,"P_Total":1792,"Vehicle_Total":1135,"Animal_Killed":1,"Animal_Injured":6,"FIR_Pct":100,"Year":2024},{"SNo":"7","Code":"042","District":"EAST GODAVARI","Fatal":296,"NF_Grievous":227,"NF_MinorHosp":282,"NF_MinorNonHosp":6,"NF_NoInjury":2,"NF_Total":517,"TotalAccidents":813,"FIR_Filed_Raw":785,"MACT_Proceeded":58,"Pending":1,"Completed":812,"P_Killed":319,"P_NF_Grievous":294,"P_NF_Minor":539,"P_NF_NoInjury":747,"P_Total":1899,"Vehicle_Total":1379,"Animal_Killed":28,"Animal_Injured":11,"FIR_Pct":96.6,"Year":2024},{"SNo":"8","Code":"059","District":"ELURU","Fatal":264,"NF_Grievous":163,"NF_MinorHosp":170,"NF_MinorNonHosp":3,"NF_NoInjury":3,"NF_Total":339,"TotalAccidents":603,"FIR_Filed_Raw":590,"MACT_Proceeded":38,"Pending":0,"Completed":603,"P_Killed":287,"P_NF_Grievous":222,"P_NF_Minor":396,"P_NF_NoInjury":518,"P_Total":1423,"Vehicle_Total":987,"Animal_Killed":0,"Animal_Injured":7,"FIR_Pct":97.8,"Year":2024},{"SNo":"9","Code":"021","District":"GRP VIJAYAWADA","Fatal":0,"NF_Grievous":0,"NF_MinorHosp":0,"NF_MinorNonHosp":0,"NF_NoInjury":0,"NF_Total":0,"TotalAccidents":0,"FIR_Filed_Raw":0,"MACT_Proceeded":0,"Pending":0,"Completed":0,"P_Killed":0,"P_NF_Grievous":0,"P_NF_Minor":0,"P_NF_NoInjury":0,"P_Total":0,"Vehicle_Total":0,"Animal_Killed":0,"Animal_Injured":0,"FIR_Pct":null,"Year":2024},{"SNo":"10","Code":"043","District":"GUNTUR","Fatal":417,"NF_Grievous":78,"NF_MinorHosp":560,"NF_MinorNonHosp":9,"NF_NoInjury":108,"NF_Total":755,"TotalAccidents":1172,"FIR_Filed_Raw":1151,"MACT_Proceeded":41,"Pending":22,"Completed":1150,"P_Killed":437,"P_NF_Grievous":99,"P_NF_Minor":763,"P_NF_NoInjury":1144,"P_Total":2443,"Vehicle_Total":1857,"Animal_Killed":12,"Animal_Injured":4,"FIR_Pct":98.2,"Year":2024},{"SNo":"11","Code":"017","District":"KAKINADA","Fatal":290,"NF_Grievous":116,"NF_MinorHosp":474,"NF_MinorNonHosp":3,"NF_NoInjury":23,"NF_Total":616,"TotalAccidents":906,"FIR_Filed_Raw":867,"MACT_Proceeded":18,"Pending":0,"Completed":906,"P_Killed":307,"P_NF_Grievous":156,"P_NF_Minor":855,"P_NF_NoInjury":915,"P_Total":2233,"Vehicle_Total":1560,"Animal_Killed":0,"Animal_Injured":0,"FIR_Pct":95.7,"Year":2024},{"SNo":"12","Code":"060","District":"KONASEEMA","Fatal":128,"NF_Grievous":101,"NF_MinorHosp":269,"NF_MinorNonHosp":4,"NF_NoInjury":1,"NF_Total":375,"TotalAccidents":503,"FIR_Filed_Raw":501,"MACT_Proceeded":32,"Pending":0,"Completed":503,"P_Killed":149,"P_NF_Grievous":116,"P_NF_Minor":482,"P_NF_NoInjury":446,"P_Total":1193,"Vehicle_Total":878,"Animal_Killed":0,"Animal_Injured":2,"FIR_Pct":99.6,"Year":2024},{"SNo":"13","Code":"026","District":"KRISHNA","Fatal":283,"NF_Grievous":106,"NF_MinorHosp":378,"NF_MinorNonHosp":8,"NF_NoInjury":49,"NF_Total":541,"TotalAccidents":824,"FIR_Filed_Raw":824,"MACT_Proceeded":62,"Pending":0,"Completed":824,"P_Killed":308,"P_NF_Grievous":146,"P_NF_Minor":624,"P_NF_NoInjury":812,"P_Total":1890,"Vehicle_Total":1333,"Animal_Killed":7,"Animal_Injured":6,"FIR_Pct":100,"Year":2024},{"SNo":"14","Code":"027","District":"KURNOOL","Fatal":259,"NF_Grievous":62,"NF_MinorHosp":230,"NF_MinorNonHosp":3,"NF_NoInjury":26,"NF_Total":321,"TotalAccidents":580,"FIR_Filed_Raw":564,"MACT_Proceeded":62,"Pending":3,"Completed":577,"P_Killed":295,"P_NF_Grievous":107,"P_NF_Minor":581,"P_NF_NoInjury":533,"P_Total":1516,"Vehicle_Total":930,"Animal_Killed":1,"Animal_Injured":8,"FIR_Pct":97.2,"Year":2024},{"SNo":"15","Code":"061","District":"MANYAM","Fatal":63,"NF_Grievous":67,"NF_MinorHosp":123,"NF_MinorNonHosp":1,"NF_NoInjury":3,"NF_Total":194,"TotalAccidents":257,"FIR_Filed_Raw":257,"MACT_Proceeded":29,"Pending":0,"Completed":257,"P_Killed":65,"P_NF_Grievous":132,"P_NF_Minor":358,"P_NF_NoInjury":237,"P_Total":792,"Vehicle_Total":413,"Animal_Killed":2,"Animal_Injured":4,"FIR_Pct":100,"Year":2024},{"SNo":"16","Code":"039","District":"NANDAMURI TARAKA RAMARAO","Fatal":412,"NF_Grievous":341,"NF_MinorHosp":457,"NF_MinorNonHosp":17,"NF_NoInjury":125,"NF_Total":940,"TotalAccidents":1352,"FIR_Filed_Raw":1350,"MACT_Proceeded":119,"Pending":11,"Completed":1341,"P_Killed":441,"P_NF_Grievous":399,"P_NF_Minor":777,"P_NF_NoInjury":1394,"P_Total":3011,"Vehicle_Total":2183,"Animal_Killed":24,"Animal_Injured":7,"FIR_Pct":99.9,"Year":2024},{"SNo":"17","Code":"062","District":"NANDYAL","Fatal":256,"NF_Grievous":53,"NF_MinorHosp":208,"NF_MinorNonHosp":4,"NF_NoInjury":8,"NF_Total":273,"TotalAccidents":529,"FIR_Filed_Raw":521,"MACT_Proceeded":56,"Pending":0,"Completed":529,"P_Killed":274,"P_NF_Grievous":81,"P_NF_Minor":546,"P_NF_NoInjury":502,"P_Total":1403,"Vehicle_Total":863,"Animal_Killed":0,"Animal_Injured":3,"FIR_Pct":98.5,"Year":2024},{"SNo":"18","Code":"063","District":"PALNADU","Fatal":358,"NF_Grievous":52,"NF_MinorHosp":219,"NF_MinorNonHosp":10,"NF_NoInjury":1,"NF_Total":282,"TotalAccidents":640,"FIR_Filed_Raw":602,"MACT_Proceeded":86,"Pending":14,"Completed":626,"P_Killed":401,"P_NF_Grievous":84,"P_NF_Minor":456,"P_NF_NoInjury":528,"P_Total":1469,"Vehicle_Total":1004,"Animal_Killed":183,"Animal_Injured":4,"FIR_Pct":94.1,"Year":2024},{"SNo":"19","Code":"033","District":"PRAKASHAM","Fatal":501,"NF_Grievous":55,"NF_MinorHosp":542,"NF_MinorNonHosp":21,"NF_NoInjury":39,"NF_Total":657,"TotalAccidents":1158,"FIR_Filed_Raw":1150,"MACT_Proceeded":30,"Pending":5,"Completed":1153,"P_Killed":535,"P_NF_Grievous":84,"P_NF_Minor":1128,"P_NF_NoInjury":1095,"P_Total":2842,"Vehicle_Total":1941,"Animal_Killed":13,"Animal_Injured":8,"FIR_Pct":99.3,"Year":2024},{"SNo":"20","Code":"031","District":"SPSR NELLORE","Fatal":399,"NF_Grievous":215,"NF_MinorHosp":214,"NF_MinorNonHosp":5,"NF_NoInjury":76,"NF_Total":510,"TotalAccidents":909,"FIR_Filed_Raw":905,"MACT_Proceeded":27,"Pending":0,"Completed":909,"P_Killed":433,"P_NF_Grievous":292,"P_NF_Minor":618,"P_NF_NoInjury":909,"P_Total":2252,"Vehicle_Total":1468,"Animal_Killed":8,"Animal_Injured":12,"FIR_Pct":99.6,"Year":2024},{"SNo":"21","Code":"034","District":"SRIKAKULAM","Fatal":279,"NF_Grievous":364,"NF_MinorHosp":250,"NF_MinorNonHosp":3,"NF_NoInjury":3,"NF_Total":620,"TotalAccidents":899,"FIR_Filed_Raw":894,"MACT_Proceeded":44,"Pending":2,"Completed":897,"P_Killed":291,"P_NF_Grievous":438,"P_NF_Minor":657,"P_NF_NoInjury":757,"P_Total":2143,"Vehicle_Total":1362,"Animal_Killed":4,"Animal_Injured":4,"FIR_Pct":99.4,"Year":2024},{"SNo":"22","Code":"064","District":"SRI SATYA SAI","Fatal":340,"NF_Grievous":77,"NF_MinorHosp":139,"NF_MinorNonHosp":3,"NF_NoInjury":3,"NF_Total":222,"TotalAccidents":562,"FIR_Filed_Raw":558,"MACT_Proceeded":82,"Pending":0,"Completed":562,"P_Killed":371,"P_NF_Grievous":136,"P_NF_Minor":494,"P_NF_NoInjury":459,"P_Total":1460,"Vehicle_Total":883,"Animal_Killed":2,"Animal_Injured":6,"FIR_Pct":99.3,"Year":2024},{"SNo":"23","Code":"045","District":"TIRUPATHI","Fatal":483,"NF_Grievous":55,"NF_MinorHosp":442,"NF_MinorNonHosp":7,"NF_NoInjury":40,"NF_Total":544,"TotalAccidents":1027,"FIR_Filed_Raw":1000,"MACT_Proceeded":105,"Pending":1,"Completed":1026,"P_Killed":547,"P_NF_Grievous":90,"P_NF_Minor":935,"P_NF_NoInjury":945,"P_Total":2517,"Vehicle_Total":1644,"Animal_Killed":3,"Animal_Injured":7,"FIR_Pct":97.4,"Year":2024},{"SNo":"24","Code":"038","District":"VISHAKHAPATNAM","Fatal":219,"NF_Grievous":435,"NF_MinorHosp":127,"NF_MinorNonHosp":7,"NF_NoInjury":64,"NF_Total":633,"TotalAccidents":852,"FIR_Filed_Raw":628,"MACT_Proceeded":136,"Pending":41,"Completed":811,"P_Killed":233,"P_NF_Grievous":508,"P_NF_Minor":290,"P_NF_NoInjury":855,"P_Total":1886,"Vehicle_Total":1327,"Animal_Killed":0,"Animal_Injured":2,"FIR_Pct":73.7,"Year":2024},{"SNo":"25","Code":"037","District":"VIZIANAGARAM","Fatal":210,"NF_Grievous":216,"NF_MinorHosp":206,"NF_MinorNonHosp":4,"NF_NoInjury":24,"NF_Total":450,"TotalAccidents":660,"FIR_Filed_Raw":660,"MACT_Proceeded":38,"Pending":0,"Completed":660,"P_Killed":238,"P_NF_Grievous":278,"P_NF_Minor":494,"P_NF_NoInjury":639,"P_Total":1649,"Vehicle_Total":1064,"Animal_Killed":0,"Animal_Injured":4,"FIR_Pct":100,"Year":2024},{"SNo":"26","Code":"018","District":"WEST GODAVARI","Fatal":209,"NF_Grievous":212,"NF_MinorHosp":130,"NF_MinorNonHosp":16,"NF_NoInjury":3,"NF_Total":361,"TotalAccidents":570,"FIR_Filed_Raw":570,"MACT_Proceeded":50,"Pending":0,"Completed":570,"P_Killed":223,"P_NF_Grievous":260,"P_NF_Minor":289,"P_NF_NoInjury":505,"P_Total":1277,"Vehicle_Total":964,"Animal_Killed":1,"Animal_Injured":0,"FIR_Pct":100,"Year":2024},{"SNo":"27","Code":"016","District":"YSR KADAPA","Fatal":325,"NF_Grievous":8,"NF_MinorHosp":393,"NF_MinorNonHosp":1,"NF_NoInjury":0,"NF_Total":402,"TotalAccidents":727,"FIR_Filed_Raw":727,"MACT_Proceeded":46,"Pending":0,"Completed":727,"P_Killed":357,"P_NF_Grievous":12,"P_NF_Minor":823,"P_NF_NoInjury":691,"P_Total":1883,"Vehicle_Total":1163,"Animal_Killed":2,"Animal_Injured":4,"FIR_Pct":100,"Year":2024},{"SNo":"1","Code":"057","District":"ALLURI SEETHA RAMA RAJU","Fatal":110,"NF_Grievous":35,"NF_MinorHosp":23,"NF_MinorNonHosp":0,"NF_NoInjury":3,"NF_Total":61,"TotalAccidents":171,"FIR_Filed_Raw":164,"MACT_Proceeded":45,"Pending":6,"Completed":165,"P_Killed":122,"P_NF_Grievous":98,"P_NF_Minor":188,"P_NF_NoInjury":105,"P_Total":513,"Vehicle_Total":234,"Animal_Killed":2,"Animal_Injured":4,"FIR_Pct":95.9,"Year":2026},{"SNo":"2","Code":"035","District":"ANAKAPALLI","Fatal":152,"NF_Grievous":177,"NF_MinorHosp":19,"NF_MinorNonHosp":3,"NF_NoInjury":10,"NF_Total":209,"TotalAccidents":361,"FIR_Filed_Raw":337,"MACT_Proceeded":19,"Pending":24,"Completed":337,"P_Killed":162,"P_NF_Grievous":232,"P_NF_Minor":147,"P_NF_NoInjury":358,"P_Total":899,"Vehicle_Total":572,"Animal_Killed":34,"Animal_Injured":19,"FIR_Pct":93.4,"Year":2026},{"SNo":"3","Code":"012","District":"ANANTAPUR","Fatal":155,"NF_Grievous":69,"NF_MinorHosp":52,"NF_MinorNonHosp":0,"NF_NoInjury":4,"NF_Total":125,"TotalAccidents":280,"FIR_Filed_Raw":236,"MACT_Proceeded":17,"Pending":17,"Completed":263,"P_Killed":168,"P_NF_Grievous":118,"P_NF_Minor":193,"P_NF_NoInjury":259,"P_Total":738,"Vehicle_Total":456,"Animal_Killed":1,"Animal_Injured":7,"FIR_Pct":84.3,"Year":2026},{"SNo":"4","Code":"058","District":"ANNAMAYYA","Fatal":127,"NF_Grievous":3,"NF_MinorHosp":135,"NF_MinorNonHosp":0,"NF_NoInjury":5,"NF_Total":143,"TotalAccidents":270,"FIR_Filed_Raw":236,"MACT_Proceeded":5,"Pending":10,"Completed":260,"P_Killed":142,"P_NF_Grievous":5,"P_NF_Minor":292,"P_NF_NoInjury":265,"P_Total":704,"Vehicle_Total":446,"Animal_Killed":1,"Animal_Injured":38,"FIR_Pct":87.4,"Year":2026},{"SNo":"5","Code":"019","District":"BAPATLA","Fatal":86,"NF_Grievous":10,"NF_MinorHosp":84,"NF_MinorNonHosp":1,"NF_NoInjury":0,"NF_Total":95,"TotalAccidents":181,"FIR_Filed_Raw":159,"MACT_Proceeded":20,"Pending":6,"Completed":175,"P_Killed":88,"P_NF_Grievous":14,"P_NF_Minor":162,"P_NF_NoInjury":170,"P_Total":434,"Vehicle_Total":303,"Animal_Killed":7,"Animal_Injured":0,"FIR_Pct":87.8,"Year":2026},{"SNo":"6","Code":"014","District":"CHITTOOR","Fatal":166,"NF_Grievous":42,"NF_MinorHosp":131,"NF_MinorNonHosp":1,"NF_NoInjury":8,"NF_Total":182,"TotalAccidents":348,"FIR_Filed_Raw":315,"MACT_Proceeded":36,"Pending":15,"Completed":333,"P_Killed":186,"P_NF_Grievous":57,"P_NF_Minor":318,"P_NF_NoInjury":317,"P_Total":878,"Vehicle_Total":580,"Animal_Killed":0,"Animal_Injured":1,"FIR_Pct":90.5,"Year":2026},{"SNo":"7","Code":"042","District":"EAST GODAVARI","Fatal":174,"NF_Grievous":198,"NF_MinorHosp":131,"NF_MinorNonHosp":5,"NF_NoInjury":2,"NF_Total":336,"TotalAccidents":510,"FIR_Filed_Raw":429,"MACT_Proceeded":49,"Pending":43,"Completed":467,"P_Killed":195,"P_NF_Grievous":271,"P_NF_Minor":334,"P_NF_NoInjury":489,"P_Total":1289,"Vehicle_Total":868,"Animal_Killed":0,"Animal_Injured":0,"FIR_Pct":84.1,"Year":2026},{"SNo":"8","Code":"059","District":"ELURU","Fatal":142,"NF_Grievous":96,"NF_MinorHosp":79,"NF_MinorNonHosp":0,"NF_NoInjury":2,"NF_Total":177,"TotalAccidents":319,"FIR_Filed_Raw":281,"MACT_Proceeded":44,"Pending":29,"Completed":290,"P_Killed":146,"P_NF_Grievous":117,"P_NF_Minor":187,"P_NF_NoInjury":324,"P_Total":774,"Vehicle_Total":541,"Animal_Killed":2,"Animal_Injured":3,"FIR_Pct":88.1,"Year":2026},{"SNo":"9","Code":"021","District":"GRP VIJAYAWADA","Fatal":0,"NF_Grievous":0,"NF_MinorHosp":0,"NF_MinorNonHosp":0,"NF_NoInjury":0,"NF_Total":0,"TotalAccidents":0,"FIR_Filed_Raw":0,"MACT_Proceeded":0,"Pending":0,"Completed":0,"P_Killed":0,"P_NF_Grievous":0,"P_NF_Minor":0,"P_NF_NoInjury":0,"P_Total":0,"Vehicle_Total":0,"Animal_Killed":0,"Animal_Injured":0,"FIR_Pct":null,"Year":2026},{"SNo":"10","Code":"043","District":"GUNTUR","Fatal":171,"NF_Grievous":38,"NF_MinorHosp":311,"NF_MinorNonHosp":9,"NF_NoInjury":61,"NF_Total":419,"TotalAccidents":590,"FIR_Filed_Raw":506,"MACT_Proceeded":21,"Pending":53,"Completed":537,"P_Killed":185,"P_NF_Grievous":53,"P_NF_Minor":431,"P_NF_NoInjury":637,"P_Total":1306,"Vehicle_Total":993,"Animal_Killed":3,"Animal_Injured":2,"FIR_Pct":85.8,"Year":2026},{"SNo":"11","Code":"017","District":"KAKINADA","Fatal":151,"NF_Grievous":63,"NF_MinorHosp":178,"NF_MinorNonHosp":10,"NF_NoInjury":2,"NF_Total":253,"TotalAccidents":404,"FIR_Filed_Raw":301,"MACT_Proceeded":15,"Pending":30,"Completed":374,"P_Killed":162,"P_NF_Grievous":85,"P_NF_Minor":368,"P_NF_NoInjury":419,"P_Total":1034,"Vehicle_Total":701,"Animal_Killed":0,"Animal_Injured":2,"FIR_Pct":74.5,"Year":2026},{"SNo":"12","Code":"060","District":"KONASEEMA","Fatal":89,"NF_Grievous":34,"NF_MinorHosp":118,"NF_MinorNonHosp":8,"NF_NoInjury":1,"NF_Total":161,"TotalAccidents":250,"FIR_Filed_Raw":234,"MACT_Proceeded":6,"Pending":10,"Completed":240,"P_Killed":90,"P_NF_Grievous":42,"P_NF_Minor":239,"P_NF_NoInjury":238,"P_Total":609,"Vehicle_Total":435,"Animal_Killed":0,"Animal_Injured":1,"FIR_Pct":93.6,"Year":2026},{"SNo":"13","Code":"026","District":"KRISHNA","Fatal":145,"NF_Grievous":46,"NF_MinorHosp":158,"NF_MinorNonHosp":1,"NF_NoInjury":12,"NF_Total":217,"TotalAccidents":362,"FIR_Filed_Raw":318,"MACT_Proceeded":51,"Pending":44,"Completed":318,"P_Killed":151,"P_NF_Grievous":60,"P_NF_Minor":330,"P_NF_NoInjury":364,"P_Total":905,"Vehicle_Total":598,"Animal_Killed":2,"Animal_Injured":8,"FIR_Pct":87.8,"Year":2026},{"SNo":"14","Code":"027","District":"KURNOOL","Fatal":140,"NF_Grievous":25,"NF_MinorHosp":115,"NF_MinorNonHosp":0,"NF_NoInjury":10,"NF_Total":150,"TotalAccidents":290,"FIR_Filed_Raw":258,"MACT_Proceeded":49,"Pending":22,"Completed":268,"P_Killed":161,"P_NF_Grievous":42,"P_NF_Minor":279,"P_NF_NoInjury":303,"P_Total":785,"Vehicle_Total":499,"Animal_Killed":52,"Animal_Injured":30,"FIR_Pct":89,"Year":2026},{"SNo":"15","Code":"061","District":"MANYAM","Fatal":54,"NF_Grievous":23,"NF_MinorHosp":54,"NF_MinorNonHosp":1,"NF_NoInjury":5,"NF_Total":83,"TotalAccidents":137,"FIR_Filed_Raw":128,"MACT_Proceeded":11,"Pending":4,"Completed":133,"P_Killed":60,"P_NF_Grievous":45,"P_NF_Minor":179,"P_NF_NoInjury":126,"P_Total":410,"Vehicle_Total":217,"Animal_Killed":1,"Animal_Injured":1,"FIR_Pct":93.4,"Year":2026},{"SNo":"16","Code":"039","District":"NANDAMURI TARAKA RAMARAO","Fatal":164,"NF_Grievous":54,"NF_MinorHosp":270,"NF_MinorNonHosp":3,"NF_NoInjury":45,"NF_Total":372,"TotalAccidents":536,"FIR_Filed_Raw":420,"MACT_Proceeded":56,"Pending":125,"Completed":411,"P_Killed":173,"P_NF_Grievous":67,"P_NF_Minor":432,"P_NF_NoInjury":564,"P_Total":1236,"Vehicle_Total":876,"Animal_Killed":3,"Animal_Injured":5,"FIR_Pct":78.4,"Year":2026},{"SNo":"17","Code":"062","District":"NANDYAL","Fatal":146,"NF_Grievous":14,"NF_MinorHosp":157,"NF_MinorNonHosp":1,"NF_NoInjury":5,"NF_Total":177,"TotalAccidents":323,"FIR_Filed_Raw":272,"MACT_Proceeded":32,"Pending":26,"Completed":297,"P_Killed":159,"P_NF_Grievous":22,"P_NF_Minor":405,"P_NF_NoInjury":327,"P_Total":913,"Vehicle_Total":540,"Animal_Killed":0,"Animal_Injured":0,"FIR_Pct":84.2,"Year":2026},{"SNo":"18","Code":"063","District":"PALNADU","Fatal":165,"NF_Grievous":31,"NF_MinorHosp":134,"NF_MinorNonHosp":3,"NF_NoInjury":2,"NF_Total":170,"TotalAccidents":335,"FIR_Filed_Raw":295,"MACT_Proceeded":68,"Pending":23,"Completed":312,"P_Killed":183,"P_NF_Grievous":47,"P_NF_Minor":281,"P_NF_NoInjury":320,"P_Total":831,"Vehicle_Total":557,"Animal_Killed":0,"Animal_Injured":3,"FIR_Pct":88.1,"Year":2026},{"SNo":"19","Code":"033","District":"PRAKASHAM","Fatal":238,"NF_Grievous":21,"NF_MinorHosp":273,"NF_MinorNonHosp":2,"NF_NoInjury":5,"NF_Total":301,"TotalAccidents":539,"FIR_Filed_Raw":454,"MACT_Proceeded":38,"Pending":59,"Completed":480,"P_Killed":275,"P_NF_Grievous":40,"P_NF_Minor":592,"P_NF_NoInjury":536,"P_Total":1443,"Vehicle_Total":914,"Animal_Killed":0,"Animal_Injured":4,"FIR_Pct":84.2,"Year":2026},{"SNo":"20","Code":"031","District":"SPSR NELLORE","Fatal":213,"NF_Grievous":37,"NF_MinorHosp":194,"NF_MinorNonHosp":1,"NF_NoInjury":52,"NF_Total":284,"TotalAccidents":497,"FIR_Filed_Raw":416,"MACT_Proceeded":79,"Pending":48,"Completed":449,"P_Killed":224,"P_NF_Grievous":50,"P_NF_Minor":431,"P_NF_NoInjury":477,"P_Total":1182,"Vehicle_Total":796,"Animal_Killed":4,"Animal_Injured":7,"FIR_Pct":83.7,"Year":2026},{"SNo":"21","Code":"034","District":"SRIKAKULAM","Fatal":115,"NF_Grievous":129,"NF_MinorHosp":99,"NF_MinorNonHosp":3,"NF_NoInjury":1,"NF_Total":232,"TotalAccidents":347,"FIR_Filed_Raw":345,"MACT_Proceeded":56,"Pending":1,"Completed":346,"P_Killed":127,"P_NF_Grievous":178,"P_NF_Minor":228,"P_NF_NoInjury":310,"P_Total":843,"Vehicle_Total":538,"Animal_Killed":0,"Animal_Injured":3,"FIR_Pct":99.4,"Year":2026},{"SNo":"22","Code":"064","District":"SRI SATYA SAI","Fatal":121,"NF_Grievous":34,"NF_MinorHosp":60,"NF_MinorNonHosp":2,"NF_NoInjury":6,"NF_Total":102,"TotalAccidents":223,"FIR_Filed_Raw":188,"MACT_Proceeded":57,"Pending":27,"Completed":196,"P_Killed":130,"P_NF_Grievous":66,"P_NF_Minor":223,"P_NF_NoInjury":216,"P_Total":635,"Vehicle_Total":373,"Animal_Killed":0,"Animal_Injured":2,"FIR_Pct":84.3,"Year":2026},{"SNo":"23","Code":"045","District":"TIRUPATHI","Fatal":252,"NF_Grievous":26,"NF_MinorHosp":185,"NF_MinorNonHosp":1,"NF_NoInjury":2,"NF_Total":214,"TotalAccidents":466,"FIR_Filed_Raw":353,"MACT_Proceeded":37,"Pending":47,"Completed":419,"P_Killed":278,"P_NF_Grievous":56,"P_NF_Minor":442,"P_NF_NoInjury":425,"P_Total":1201,"Vehicle_Total":751,"Animal_Killed":1,"Animal_Injured":1,"FIR_Pct":75.8,"Year":2026},{"SNo":"24","Code":"038","District":"VISHAKHAPATNAM","Fatal":67,"NF_Grievous":118,"NF_MinorHosp":23,"NF_MinorNonHosp":5,"NF_NoInjury":19,"NF_Total":165,"TotalAccidents":232,"FIR_Filed_Raw":71,"MACT_Proceeded":18,"Pending":78,"Completed":154,"P_Killed":71,"P_NF_Grievous":161,"P_NF_Minor":82,"P_NF_NoInjury":229,"P_Total":543,"Vehicle_Total":367,"Animal_Killed":0,"Animal_Injured":0,"FIR_Pct":30.6,"Year":2026},{"SNo":"25","Code":"037","District":"VIZIANAGARAM","Fatal":108,"NF_Grievous":103,"NF_MinorHosp":72,"NF_MinorNonHosp":0,"NF_NoInjury":7,"NF_Total":182,"TotalAccidents":290,"FIR_Filed_Raw":282,"MACT_Proceeded":37,"Pending":5,"Completed":285,"P_Killed":119,"P_NF_Grievous":144,"P_NF_Minor":248,"P_NF_NoInjury":279,"P_Total":790,"Vehicle_Total":476,"Animal_Killed":1,"Animal_Injured":2,"FIR_Pct":97.2,"Year":2026},{"SNo":"26","Code":"018","District":"WEST GODAVARI","Fatal":99,"NF_Grievous":95,"NF_MinorHosp":76,"NF_MinorNonHosp":3,"NF_NoInjury":5,"NF_Total":179,"TotalAccidents":278,"FIR_Filed_Raw":252,"MACT_Proceeded":16,"Pending":23,"Completed":255,"P_Killed":102,"P_NF_Grievous":125,"P_NF_Minor":166,"P_NF_NoInjury":253,"P_Total":646,"Vehicle_Total":473,"Animal_Killed":0,"Animal_Injured":0,"FIR_Pct":90.6,"Year":2026},{"SNo":"27","Code":"016","District":"YSR KADAPA","Fatal":210,"NF_Grievous":7,"NF_MinorHosp":214,"NF_MinorNonHosp":0,"NF_NoInjury":0,"NF_Total":221,"TotalAccidents":431,"FIR_Filed_Raw":396,"MACT_Proceeded":39,"Pending":30,"Completed":401,"P_Killed":224,"P_NF_Grievous":7,"P_NF_Minor":441,"P_NF_NoInjury":407,"P_Total":1079,"Vehicle_Total":705,"Animal_Killed":20,"Animal_Injured":42,"FIR_Pct":91.9,"Year":2026},{"SNo":"1","Code":"057","District":"ALLURI SEETHA RAMA RAJU","Fatal":174,"NF_Grievous":44,"NF_MinorHosp":36,"NF_MinorNonHosp":0,"NF_NoInjury":2,"NF_Total":82,"TotalAccidents":256,"FIR_Filed_Raw":256,"MACT_Proceeded":89,"Pending":0,"Completed":256,"P_Killed":202,"P_NF_Grievous":114,"P_NF_Minor":197,"P_NF_NoInjury":190,"P_Total":703,"Vehicle_Total":371,"Animal_Killed":2,"Animal_Injured":4,"FIR_Pct":100,"Year":2025},{"SNo":"2","Code":"035","District":"ANAKAPALLI","Fatal":270,"NF_Grievous":315,"NF_MinorHosp":69,"NF_MinorNonHosp":3,"NF_NoInjury":13,"NF_Total":400,"TotalAccidents":670,"FIR_Filed_Raw":663,"MACT_Proceeded":183,"Pending":0,"Completed":670,"P_Killed":284,"P_NF_Grievous":415,"P_NF_Minor":282,"P_NF_NoInjury":628,"P_Total":1609,"Vehicle_Total":1067,"Animal_Killed":3,"Animal_Injured":6,"FIR_Pct":99,"Year":2025},{"SNo":"3","Code":"012","District":"ANANTAPUR","Fatal":281,"NF_Grievous":110,"NF_MinorHosp":118,"NF_MinorNonHosp":0,"NF_NoInjury":2,"NF_Total":230,"TotalAccidents":511,"FIR_Filed_Raw":491,"MACT_Proceeded":53,"Pending":0,"Completed":511,"P_Killed":303,"P_NF_Grievous":206,"P_NF_Minor":419,"P_NF_NoInjury":463,"P_Total":1391,"Vehicle_Total":855,"Animal_Killed":4,"Animal_Injured":5,"FIR_Pct":96.1,"Year":2025},{"SNo":"4","Code":"058","District":"ANNAMAYYA","Fatal":284,"NF_Grievous":25,"NF_MinorHosp":288,"NF_MinorNonHosp":2,"NF_NoInjury":5,"NF_Total":320,"TotalAccidents":604,"FIR_Filed_Raw":602,"MACT_Proceeded":30,"Pending":0,"Completed":604,"P_Killed":317,"P_NF_Grievous":15,"P_NF_Minor":654,"P_NF_NoInjury":550,"P_Total":1536,"Vehicle_Total":1003,"Animal_Killed":8,"Animal_Injured":14,"FIR_Pct":99.7,"Year":2025},{"SNo":"5","Code":"019","District":"BAPATLA","Fatal":163,"NF_Grievous":22,"NF_MinorHosp":195,"NF_MinorNonHosp":4,"NF_NoInjury":5,"NF_Total":226,"TotalAccidents":389,"FIR_Filed_Raw":355,"MACT_Proceeded":52,"Pending":10,"Completed":379,"P_Killed":181,"P_NF_Grievous":31,"P_NF_Minor":342,"P_NF_NoInjury":368,"P_Total":922,"Vehicle_Total":651,"Animal_Killed":1,"Animal_Injured":3,"FIR_Pct":91.3,"Year":2025},{"SNo":"6","Code":"014","District":"CHITTOOR","Fatal":318,"NF_Grievous":99,"NF_MinorHosp":289,"NF_MinorNonHosp":1,"NF_NoInjury":26,"NF_Total":415,"TotalAccidents":733,"FIR_Filed_Raw":723,"MACT_Proceeded":105,"Pending":1,"Completed":732,"P_Killed":352,"P_NF_Grievous":181,"P_NF_Minor":718,"P_NF_NoInjury":671,"P_Total":1922,"Vehicle_Total":1249,"Animal_Killed":2,"Animal_Injured":2,"FIR_Pct":98.6,"Year":2025},{"SNo":"7","Code":"042","District":"EAST GODAVARI","Fatal":333,"NF_Grievous":310,"NF_MinorHosp":264,"NF_MinorNonHosp":4,"NF_NoInjury":10,"NF_Total":588,"TotalAccidents":921,"FIR_Filed_Raw":837,"MACT_Proceeded":103,"Pending":3,"Completed":918,"P_Killed":364,"P_NF_Grievous":404,"P_NF_Minor":580,"P_NF_NoInjury":870,"P_Total":2218,"Vehicle_Total":1572,"Animal_Killed":3,"Animal_Injured":4,"FIR_Pct":90.9,"Year":2025},{"SNo":"8","Code":"059","District":"ELURU","Fatal":303,"NF_Grievous":188,"NF_MinorHosp":195,"NF_MinorNonHosp":4,"NF_NoInjury":4,"NF_Total":391,"TotalAccidents":694,"FIR_Filed_Raw":693,"MACT_Proceeded":66,"Pending":1,"Completed":693,"P_Killed":326,"P_NF_Grievous":258,"P_NF_Minor":494,"P_NF_NoInjury":614,"P_Total":1692,"Vehicle_Total":1126,"Animal_Killed":0,"Animal_Injured":5,"FIR_Pct":99.9,"Year":2025},{"SNo":"9","Code":"021","District":"GRP VIJAYAWADA","Fatal":0,"NF_Grievous":0,"NF_MinorHosp":0,"NF_MinorNonHosp":0,"NF_NoInjury":0,"NF_Total":0,"TotalAccidents":0,"FIR_Filed_Raw":0,"MACT_Proceeded":0,"Pending":0,"Completed":0,"P_Killed":0,"P_NF_Grievous":0,"P_NF_Minor":0,"P_NF_NoInjury":0,"P_Total":0,"Vehicle_Total":0,"Animal_Killed":0,"Animal_Injured":0,"FIR_Pct":null,"Year":2025},{"SNo":"10","Code":"043","District":"GUNTUR","Fatal":341,"NF_Grievous":57,"NF_MinorHosp":543,"NF_MinorNonHosp":6,"NF_NoInjury":129,"NF_Total":735,"TotalAccidents":1076,"FIR_Filed_Raw":1038,"MACT_Proceeded":60,"Pending":20,"Completed":1056,"P_Killed":375,"P_NF_Grievous":132,"P_NF_Minor":674,"P_NF_NoInjury":1151,"P_Total":2332,"Vehicle_Total":1770,"Animal_Killed":2,"Animal_Injured":2,"FIR_Pct":96.5,"Year":2025},{"SNo":"11","Code":"017","District":"KAKINADA","Fatal":309,"NF_Grievous":138,"NF_MinorHosp":350,"NF_MinorNonHosp":18,"NF_NoInjury":11,"NF_Total":517,"TotalAccidents":826,"FIR_Filed_Raw":790,"MACT_Proceeded":9,"Pending":0,"Completed":826,"P_Killed":335,"P_NF_Grievous":172,"P_NF_Minor":641,"P_NF_NoInjury":837,"P_Total":1985,"Vehicle_Total":1403,"Animal_Killed":0,"Animal_Injured":12,"FIR_Pct":95.6,"Year":2025},{"SNo":"12","Code":"060","District":"KONASEEMA","Fatal":192,"NF_Grievous":73,"NF_MinorHosp":293,"NF_MinorNonHosp":2,"NF_NoInjury":0,"NF_Total":368,"TotalAccidents":560,"FIR_Filed_Raw":560,"MACT_Proceeded":49,"Pending":0,"Completed":560,"P_Killed":200,"P_NF_Grievous":85,"P_NF_Minor":555,"P_NF_NoInjury":500,"P_Total":1340,"Vehicle_Total":975,"Animal_Killed":0,"Animal_Injured":6,"FIR_Pct":100,"Year":2025},{"SNo":"13","Code":"026","District":"KRISHNA","Fatal":356,"NF_Grievous":143,"NF_MinorHosp":283,"NF_MinorNonHosp":3,"NF_NoInjury":22,"NF_Total":451,"TotalAccidents":807,"FIR_Filed_Raw":798,"MACT_Proceeded":126,"Pending":5,"Completed":802,"P_Killed":393,"P_NF_Grievous":182,"P_NF_Minor":542,"P_NF_NoInjury":755,"P_Total":1872,"Vehicle_Total":1294,"Animal_Killed":2,"Animal_Injured":5,"FIR_Pct":98.9,"Year":2025},{"SNo":"14","Code":"027","District":"KURNOOL","Fatal":286,"NF_Grievous":55,"NF_MinorHosp":327,"NF_MinorNonHosp":3,"NF_NoInjury":41,"NF_Total":426,"TotalAccidents":712,"FIR_Filed_Raw":679,"MACT_Proceeded":97,"Pending":13,"Completed":699,"P_Killed":336,"P_NF_Grievous":75,"P_NF_Minor":725,"P_NF_NoInjury":756,"P_Total":1892,"Vehicle_Total":1211,"Animal_Killed":58,"Animal_Injured":51,"FIR_Pct":95.4,"Year":2025},{"SNo":"15","Code":"061","District":"MANYAM","Fatal":96,"NF_Grievous":58,"NF_MinorHosp":108,"NF_MinorNonHosp":0,"NF_NoInjury":6,"NF_Total":172,"TotalAccidents":268,"FIR_Filed_Raw":268,"MACT_Proceeded":28,"Pending":0,"Completed":268,"P_Killed":106,"P_NF_Grievous":81,"P_NF_Minor":290,"P_NF_NoInjury":254,"P_Total":731,"Vehicle_Total":428,"Animal_Killed":3,"Animal_Injured":1,"FIR_Pct":100,"Year":2025},{"SNo":"16","Code":"039","District":"NANDAMURI TARAKA RAMARAO","Fatal":345,"NF_Grievous":166,"NF_MinorHosp":503,"NF_MinorNonHosp":3,"NF_NoInjury":88,"NF_Total":760,"TotalAccidents":1105,"FIR_Filed_Raw":1051,"MACT_Proceeded":92,"Pending":43,"Completed":1062,"P_Killed":366,"P_NF_Grievous":253,"P_NF_Minor":773,"P_NF_NoInjury":1131,"P_Total":2523,"Vehicle_Total":1800,"Animal_Killed":4,"Animal_Injured":8,"FIR_Pct":95.1,"Year":2025},{"SNo":"17","Code":"062","District":"NANDYAL","Fatal":294,"NF_Grievous":43,"NF_MinorHosp":222,"NF_MinorNonHosp":6,"NF_NoInjury":6,"NF_Total":277,"TotalAccidents":571,"FIR_Filed_Raw":556,"MACT_Proceeded":84,"Pending":2,"Completed":569,"P_Killed":322,"P_NF_Grievous":59,"P_NF_Minor":732,"P_NF_NoInjury":559,"P_Total":1672,"Vehicle_Total":928,"Animal_Killed":1,"Animal_Injured":5,"FIR_Pct":97.4,"Year":2025},{"SNo":"18","Code":"063","District":"PALNADU","Fatal":375,"NF_Grievous":63,"NF_MinorHosp":253,"NF_MinorNonHosp":7,"NF_NoInjury":6,"NF_Total":329,"TotalAccidents":704,"FIR_Filed_Raw":699,"MACT_Proceeded":97,"Pending":4,"Completed":700,"P_Killed":403,"P_NF_Grievous":98,"P_NF_Minor":507,"P_NF_NoInjury":630,"P_Total":1638,"Vehicle_Total":1143,"Animal_Killed":27,"Animal_Injured":7,"FIR_Pct":99.3,"Year":2025},{"SNo":"19","Code":"033","District":"PRAKASHAM","Fatal":490,"NF_Grievous":38,"NF_MinorHosp":533,"NF_MinorNonHosp":3,"NF_NoInjury":30,"NF_Total":604,"TotalAccidents":1094,"FIR_Filed_Raw":1066,"MACT_Proceeded":23,"Pending":8,"Completed":1086,"P_Killed":547,"P_NF_Grievous":66,"P_NF_Minor":1096,"P_NF_NoInjury":1093,"P_Total":2802,"Vehicle_Total":1847,"Animal_Killed":1,"Animal_Injured":3,"FIR_Pct":97.4,"Year":2025},{"SNo":"20","Code":"031","District":"SPSR NELLORE","Fatal":403,"NF_Grievous":113,"NF_MinorHosp":356,"NF_MinorNonHosp":4,"NF_NoInjury":110,"NF_Total":583,"TotalAccidents":986,"FIR_Filed_Raw":969,"MACT_Proceeded":44,"Pending":1,"Completed":985,"P_Killed":461,"P_NF_Grievous":249,"P_NF_Minor":636,"P_NF_NoInjury":998,"P_Total":2344,"Vehicle_Total":1577,"Animal_Killed":4,"Animal_Injured":15,"FIR_Pct":98.3,"Year":2025},{"SNo":"21","Code":"034","District":"SRIKAKULAM","Fatal":224,"NF_Grievous":309,"NF_MinorHosp":175,"NF_MinorNonHosp":2,"NF_NoInjury":2,"NF_Total":488,"TotalAccidents":712,"FIR_Filed_Raw":708,"MACT_Proceeded":92,"Pending":5,"Completed":707,"P_Killed":250,"P_NF_Grievous":399,"P_NF_Minor":485,"P_NF_NoInjury":584,"P_Total":1718,"Vehicle_Total":1080,"Animal_Killed":0,"Animal_Injured":1,"FIR_Pct":99.4,"Year":2025},{"SNo":"22","Code":"064","District":"SRI SATYA SAI","Fatal":299,"NF_Grievous":102,"NF_MinorHosp":149,"NF_MinorNonHosp":3,"NF_NoInjury":2,"NF_Total":256,"TotalAccidents":555,"FIR_Filed_Raw":546,"MACT_Proceeded":89,"Pending":1,"Completed":554,"P_Killed":324,"P_NF_Grievous":158,"P_NF_Minor":508,"P_NF_NoInjury":498,"P_Total":1488,"Vehicle_Total":880,"Animal_Killed":26,"Animal_Injured":10,"FIR_Pct":98.4,"Year":2025},{"SNo":"23","Code":"045","District":"TIRUPATHI","Fatal":496,"NF_Grievous":53,"NF_MinorHosp":441,"NF_MinorNonHosp":4,"NF_NoInjury":24,"NF_Total":522,"TotalAccidents":1018,"FIR_Filed_Raw":866,"MACT_Proceeded":83,"Pending":3,"Completed":1015,"P_Killed":546,"P_NF_Grievous":74,"P_NF_Minor":976,"P_NF_NoInjury":934,"P_Total":2530,"Vehicle_Total":1611,"Animal_Killed":1,"Animal_Injured":9,"FIR_Pct":85.1,"Year":2025},{"SNo":"24","Code":"038","District":"VISHAKHAPATNAM","Fatal":175,"NF_Grievous":353,"NF_MinorHosp":89,"NF_MinorNonHosp":8,"NF_NoInjury":50,"NF_Total":500,"TotalAccidents":675,"FIR_Filed_Raw":296,"MACT_Proceeded":75,"Pending":73,"Completed":602,"P_Killed":182,"P_NF_Grievous":397,"P_NF_Minor":211,"P_NF_NoInjury":679,"P_Total":1469,"Vehicle_Total":1034,"Animal_Killed":0,"Animal_Injured":1,"FIR_Pct":43.9,"Year":2025},{"SNo":"25","Code":"037","District":"VIZIANAGARAM","Fatal":226,"NF_Grievous":196,"NF_MinorHosp":208,"NF_MinorNonHosp":1,"NF_NoInjury":21,"NF_Total":426,"TotalAccidents":652,"FIR_Filed_Raw":652,"MACT_Proceeded":35,"Pending":0,"Completed":652,"P_Killed":243,"P_NF_Grievous":263,"P_NF_Minor":489,"P_NF_NoInjury":632,"P_Total":1627,"Vehicle_Total":1055,"Animal_Killed":33,"Animal_Injured":1,"FIR_Pct":100,"Year":2025},{"SNo":"26","Code":"018","District":"WEST GODAVARI","Fatal":196,"NF_Grievous":177,"NF_MinorHosp":132,"NF_MinorNonHosp":2,"NF_NoInjury":0,"NF_Total":311,"TotalAccidents":507,"FIR_Filed_Raw":507,"MACT_Proceeded":35,"Pending":0,"Completed":507,"P_Killed":207,"P_NF_Grievous":212,"P_NF_Minor":263,"P_NF_NoInjury":468,"P_Total":1150,"Vehicle_Total":870,"Animal_Killed":0,"Animal_Injured":0,"FIR_Pct":100,"Year":2025},{"SNo":"27","Code":"016","District":"YSR KADAPA","Fatal":360,"NF_Grievous":10,"NF_MinorHosp":435,"NF_MinorNonHosp":0,"NF_NoInjury":0,"NF_Total":445,"TotalAccidents":805,"FIR_Filed_Raw":805,"MACT_Proceeded":40,"Pending":0,"Completed":805,"P_Killed":401,"P_NF_Grievous":13,"P_NF_Minor":894,"P_NF_NoInjury":775,"P_Total":2083,"Vehicle_Total":1332,"Animal_Killed":30,"Animal_Injured":23,"FIR_Pct":100,"Year":2025}]}</script>
+<script>
+// ===== DATA =====
+const RAW = JSON.parse(document.getElementById('dashboard-data').textContent);
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const YEARS = RAW.meta.years;
+let selectedYear = 2026;
+
+function fmt(n){ return Math.round(n).toLocaleString('en-IN'); }
+function pct(n, d){ return d ? (n/d*100) : 0; }
+function monthRows(year){ return RAW.month.filter(m => m.Year === year); }
+function timeRows(year){ return RAW.time.filter(t => t.Year === year); }
+function distRows(year){ return RAW.district.filter(d => d.Year === year); }
+function lastDataMonthIndex(year){
+  const rows = monthRows(year);
+  for(let i=11; i>=0; i--){ const r=rows.find(x=>x.Month===MONTHS[i]); if(r&&r.TotalAccidents>0) return i; }
+  return -1;
+}
+
+Chart.defaults.font.family = "'JetBrains Mono', monospace";
+Chart.defaults.color = '#5B6778';
+Chart.defaults.font.size = 11;
+const C = { amber:'#F5A623', red:'#FF5D5D', teal:'#2FD9C4', blue:'#5B8DEF', purple:'#9B87F5', pink:'#F472B6' };
+function gridOpt(){ return { color: 'rgba(255,255,255,0.05)', drawTicks:false }; }
+
+// ===== YEAR PICKER =====
+function renderYearPicker(){
+  const el = document.getElementById('yearPicker');
+  el.innerHTML = '';
+  YEARS.forEach(y=>{
+    const btn = document.createElement('button');
+    btn.className = 'year-chip' + (y===selectedYear ? ' active' : '');
+    btn.innerHTML = y + (y===2026 ? '<span class="live"></span>' : '');
+    btn.onclick = ()=>{ selectedYear = y; renderAll(); };
+    el.appendChild(btn);
+  });
+}
+
+// ===== KPI BOARD =====
+function renderKPIBoard(){
+  const rows = monthRows(selectedYear);
+  const lastIdx = lastDataMonthIndex(selectedYear);
+  const ytdRows = rows.filter(r => MONTHS.indexOf(r.Month) <= lastIdx);
+  const cur = {
+    TotalAccidents: ytdRows.reduce((s,r)=>s+r.TotalAccidents,0),
+    Fatal: ytdRows.reduce((s,r)=>s+r.Fatal,0),
+    NF_Total: ytdRows.reduce((s,r)=>s+r.NF_Total,0),
+    P_Killed: ytdRows.reduce((s,r)=>s+r.P_Killed,0),
+    P_Total: ytdRows.reduce((s,r)=>s+r.P_Total,0),
+  };
+  const prevYear = selectedYear - 1;
+  let prevCur = null;
+  if(YEARS.includes(prevYear)){
+    const prows = monthRows(prevYear).filter(r => MONTHS.indexOf(r.Month) <= lastIdx);
+    prevCur = {
+      TotalAccidents: prows.reduce((s,r)=>s+r.TotalAccidents,0),
+      Fatal: prows.reduce((s,r)=>s+r.Fatal,0),
+      P_Killed: prows.reduce((s,r)=>s+r.P_Killed,0),
+    };
+  }
+  const fatalityRate = pct(cur.Fatal, cur.TotalAccidents);
+  function deltaHTML(cv, pv){
+    if(pv===null||pv===undefined) return '<div class="delta flat">— no prior</div>';
+    const d = pct(cv-pv, pv);
+    if(Math.abs(d)<0.1) return '<div class="delta flat">flat vs '+prevYear+'</div>';
+    const cls = d>0?'up':'down';
+    return '<div class="delta '+cls+'">'+(d>0?'▲':'▼')+' '+Math.abs(d).toFixed(1)+'% vs '+prevYear+'</div>';
+  }
+  const cells = [
+    { label:'Total Accidents', value:fmt(cur.TotalAccidents), cls:'amber', delta:deltaHTML(cur.TotalAccidents, prevCur&&prevCur.TotalAccidents), sub:'Jan–Jul YTD' },
+    { label:'Fatal Accidents', value:fmt(cur.Fatal), cls:'red', delta:deltaHTML(cur.Fatal, prevCur&&prevCur.Fatal), sub:fatalityRate.toFixed(1)+'% fatality rate' },
+    { label:'Non-Fatal', value:fmt(cur.NF_Total), cls:'blue', delta:'', sub:'grievous + minor + no injury' },
+    { label:'Persons Killed', value:fmt(cur.P_Killed), cls:'red', delta:deltaHTML(cur.P_Killed, prevCur&&prevCur.P_Killed), sub:'lives lost' },
+    { label:'Persons Affected', value:fmt(cur.P_Total), cls:'purple', delta:'', sub:'killed + injured combined' },
+  ];
+  document.getElementById('kpiBoard').innerHTML = cells.map(c=>'<div class="cell"><div><div class="label">'+c.label+'</div><div class="value '+c.cls+'">'+c.value+'</div></div><div>'+c.delta+'<div class="sub">'+c.sub+'</div></div></div>').join('');
+
+  const dRows = distRows(selectedYear);
+  let insightText = '';
+  const peakTime = [...timeRows(selectedYear)].sort((a,b)=>b.TotalAccidents-a.TotalAccidents)[0];
+  if(dRows.length){
+    const top = [...dRows].sort((a,b)=>b.TotalAccidents-a.TotalAccidents)[0];
+    insightText = '<b>'+top.District+'</b> most accidents ('+fmt(top.TotalAccidents)+'). Peak: <b>'+peakTime.TimeBand+'</b> window — highest accident volume statewide.';
+  } else {
+    insightText = 'Peak: <b>'+peakTime.TimeBand+'</b> window — highest accident volume statewide.';
+  }
+  document.getElementById('insightBar').innerHTML = '<span class="icon">⚠</span><span>'+insightText+'</span>';
+}
+
+// ===== TREND CHART =====
+let trendChart;
+function renderTrendChart(){
+  const ctx = document.getElementById('trendChart');
+  const metric = document.getElementById('trendMetric').value;
+  const palette = [C.blue, C.purple, C.amber, C.red];
+  const datasets = YEARS.map((y,i)=>{
+    const rows = monthRows(y);
+    const lastIdx = lastDataMonthIndex(y);
+    const arr = MONTHS.map((m,idx)=>{ if(idx>lastIdx) return null; const r=rows.find(x=>x.Month===m); return r?r[metric]:0; });
+    return { label:String(y), data:arr, borderColor:palette[i%4], backgroundColor:palette[i%4]+'22', borderWidth:y===selectedYear?3:1.5, pointRadius:y===selectedYear?3:0, tension:0.35, spanGaps:false, fill:false };
+  });
+  if(trendChart) trendChart.destroy();
+  trendChart = new Chart(ctx, {
+    type:'line', data:{ labels:MONTHS_SHORT, datasets },
+    options:{ responsive:true, maintainAspectRatio:false, interaction:{ mode:'index', intersect:false },
+      plugins:{ legend:{ position:'top', align:'end', labels:{ boxWidth:10, boxHeight:10, usePointStyle:true, pointStyle:'circle', font:{size:11} } },
+        tooltip:{ backgroundColor:'#FFFFFF', borderColor:'#D0D5DD', borderWidth:1, titleColor:'#1A1D26', bodyColor:'#5B6778', padding:10 } },
+      scales:{ x:{ grid:gridOpt(), ticks:{font:{size:10.5}} }, y:{ grid:gridOpt(), beginAtZero:true, ticks:{font:{size:10.5}} } }
+    }
+  });
+}
+
+// ===== NON-FATAL BREAKDOWN CHART =====
+let nfChart;
+function renderNFBreakdown(){
+  const ctx = document.getElementById('nfBreakdownChart');
+  const rows = monthRows(selectedYear);
+  const lastIdx = lastDataMonthIndex(selectedYear);
+  const data = MONTHS.map((m,i)=>{
+    const r=rows.find(x=>x.Month===m);
+    if(!r||i>lastIdx) return null;
+    return r;
+  }).filter(Boolean);
+  const labels = data.map(r=>MONTHS_SHORT[MONTHS.indexOf(r.Month)]);
+  if(nfChart) nfChart.destroy();
+  nfChart = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels,
+      datasets:[
+        { label:'Grievous', data:data.map(r=>r.NF_Grievous), backgroundColor:C.red, borderRadius:2 },
+        { label:'Minor (Hosp)', data:data.map(r=>r.NF_MinorHosp), backgroundColor:C.amber, borderRadius:2 },
+        { label:'Minor (NonHosp)', data:data.map(r=>r.NF_MinorNonHosp), backgroundColor:C.blue, borderRadius:2 },
+        { label:'No Injury', data:data.map(r=>r.NF_NoInjury), backgroundColor:C.teal, borderRadius:2 },
+      ]
+    },
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ position:'top', align:'end', labels:{boxWidth:9,boxHeight:9,usePointStyle:true,pointStyle:'rectRounded',font:{size:10}} },
+        tooltip:{ backgroundColor:'#FFFFFF', borderColor:'#D0D5DD', borderWidth:1, titleColor:'#1A1D26', bodyColor:'#5B6778', padding:10 } },
+      scales:{ x:{ grid:{display:false}, stacked:true, ticks:{font:{size:10}} }, y:{ grid:gridOpt(), stacked:true, beginAtZero:true, ticks:{font:{size:10}} } }
+    }
+  });
+}
+
+// ===== PERSON IMPACT CHART =====
+let personsChart;
+function renderPersons(){
+  const ctx = document.getElementById('personsChart');
+  const rows = monthRows(selectedYear);
+  const lastIdx = lastDataMonthIndex(selectedYear);
+  const data = MONTHS.map((m,i)=>{
+    const r=rows.find(x=>x.Month===m);
+    if(!r||i>lastIdx) return null;
+    return r;
+  }).filter(Boolean);
+  const labels = data.map(r=>MONTHS_SHORT[MONTHS.indexOf(r.Month)]);
+  const view = document.querySelector('#personViewToggle .active')?.dataset?.view || 'stacked';
+  if(personsChart) personsChart.destroy();
+  const ds = [
+    { label:'Killed', data:data.map(r=>r.P_Killed), backgroundColor:C.red, borderColor:C.red, borderWidth:2 },
+    { label:'Grievous Injured', data:data.map(r=>r.P_NF_Grievous), backgroundColor:C.amber, borderColor:C.amber, borderWidth:2 },
+    { label:'Minor Injured', data:data.map(r=>r.P_NF_Minor), backgroundColor:C.blue, borderColor:C.blue, borderWidth:2 },
+    { label:'No Injury', data:data.map(r=>r.P_NF_NoInjury), backgroundColor:C.teal, borderColor:C.teal, borderWidth:2 },
+  ];
+  personsChart = new Chart(ctx, {
+    type: view==='stacked' ? 'bar' : 'line',
+    data:{ labels, datasets:ds },
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ position:'top', align:'end', labels:{boxWidth:9,boxHeight:9,usePointStyle:true,font:{size:10}} },
+        tooltip:{ backgroundColor:'#FFFFFF', borderColor:'#D0D5DD', borderWidth:1, titleColor:'#1A1D26', bodyColor:'#5B6778', padding:10 } },
+      scales:{ x:{ grid:{display:false}, stacked:view==='stacked', ticks:{font:{size:10}} },
+        y:{ grid:gridOpt(), stacked:view==='stacked', beginAtZero:true, ticks:{font:{size:10}} } }
+    }
+  });
+}
+
+// ===== TIME OF DAY CHART =====
+let timeChart;
+function renderTimeChart(){
+  const ctx = document.getElementById('timeChart');
+  const rows = timeRows(selectedYear);
+  const mode = document.getElementById('timeMetric').value;
+  const labels = rows.map(r=>r.TimeBand.replace(' hrs','').replace(/\.00/g,''));
+  if(timeChart) timeChart.destroy();
+  let datasets;
+  if(mode==='accidents'){
+    datasets = [
+      { label:'Fatal', data:rows.map(r=>r.Fatal), backgroundColor:C.red, stack:'s', borderRadius:3 },
+      { label:'Grievous', data:rows.map(r=>r.NF_Grievous), backgroundColor:'#E67E22', stack:'s', borderRadius:3 },
+      { label:'Minor Hosp', data:rows.map(r=>r.NF_MinorHosp), backgroundColor:C.amber, stack:'s', borderRadius:3 },
+      { label:'Minor NonHosp', data:rows.map(r=>r.NF_MinorNonHosp), backgroundColor:C.blue, stack:'s', borderRadius:3 },
+      { label:'No Injury', data:rows.map(r=>r.NF_NoInjury), backgroundColor:C.teal, stack:'s', borderRadius:3 },
+    ];
+  } else if(mode==='persons'){
+    datasets = [
+      { label:'Killed', data:rows.map(r=>r.P_Killed), backgroundColor:C.red, stack:'s', borderRadius:3 },
+      { label:'Grievous Inj', data:rows.map(r=>r.P_NF_Grievous), backgroundColor:C.amber, stack:'s', borderRadius:3 },
+      { label:'Minor Inj', data:rows.map(r=>r.P_NF_Minor), backgroundColor:C.blue, stack:'s', borderRadius:3 },
+      { label:'No Injury', data:rows.map(r=>r.P_NF_NoInjury), backgroundColor:C.teal, stack:'s', borderRadius:3 },
+    ];
+  } else {
+    datasets = [
+      { label:'Animals Killed', data:rows.map(r=>r.Animal_Killed), backgroundColor:C.red, stack:'s', borderRadius:3 },
+      { label:'Animals Injured', data:rows.map(r=>r.Animal_Injured), backgroundColor:C.amber, stack:'s', borderRadius:3 },
+    ];
+  }
+  timeChart = new Chart(ctx, {
+    type:'bar', data:{ labels, datasets },
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ position:'top', align:'end', labels:{boxWidth:9,boxHeight:9,usePointStyle:true,font:{size:10}} },
+        tooltip:{ backgroundColor:'#FFFFFF', borderColor:'#D0D5DD', borderWidth:1, titleColor:'#1A1D26', bodyColor:'#5B6778', padding:10 } },
+      scales:{ x:{ grid:{display:false}, stacked:true, ticks:{font:{size:9}} },
+        y:{ grid:gridOpt(), stacked:true, beginAtZero:true, ticks:{font:{size:10}} } }
+    }
+  });
+}
+
+// ===== ANIMAL CHART =====
+let animalChart;
+function renderAnimals(){
+  const ctx = document.getElementById('animalChart');
+  const rows = monthRows(selectedYear);
+  const lastIdx = lastDataMonthIndex(selectedYear);
+  const data = MONTHS.map((m,i)=>{
+    const r=rows.find(x=>x.Month===m);
+    if(!r||i>lastIdx) return null;
+    return r;
+  }).filter(Boolean);
+  const labels = data.map(r=>MONTHS_SHORT[MONTHS.indexOf(r.Month)]);
+  if(animalChart) animalChart.destroy();
+  animalChart = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels,
+      datasets:[
+        { label:'Killed', data:data.map(r=>r.Animal_Killed), backgroundColor:C.red, borderRadius:3 },
+        { label:'Injured', data:data.map(r=>r.Animal_Injured), backgroundColor:C.amber, borderRadius:3 },
+      ]
+    },
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ position:'top', align:'end', labels:{boxWidth:9,boxHeight:9,usePointStyle:true,font:{size:9}} },
+        tooltip:{ backgroundColor:'#FFFFFF', borderColor:'#D0D5DD', borderWidth:1, titleColor:'#1A1D26', bodyColor:'#5B6778', padding:8 } },
+      scales:{ x:{ grid:{display:false}, ticks:{font:{size:9}} }, y:{ grid:gridOpt(), beginAtZero:true, ticks:{font:{size:9}} } }
+    }
+  });
+}
+
+// ===== SEVERITY DOUGHNUT =====
+let severityChart;
+function renderSeverity(){
+  const rows = monthRows(selectedYear);
+  const totals = {
+    Fatal: rows.reduce((s,r)=>s+r.Fatal,0),
+    Grievous: rows.reduce((s,r)=>s+r.NF_Grievous,0),
+    MinorHosp: rows.reduce((s,r)=>s+r.NF_MinorHosp,0),
+    MinorNonHosp: rows.reduce((s,r)=>s+r.NF_MinorNonHosp,0),
+    NoInjury: rows.reduce((s,r)=>s+r.NF_NoInjury,0),
+  };
+  const ctx = document.getElementById('severityChart');
+  if(severityChart) severityChart.destroy();
+  severityChart = new Chart(ctx, {
+    type:'doughnut',
+    data:{
+      labels:['Fatal','Grievous','Minor (Hosp)','Minor (NonHosp)','No Injury'],
+      datasets:[{ data:[totals.Fatal,totals.Grievous,totals.MinorHosp,totals.MinorNonHosp,totals.NoInjury],
+        backgroundColor:[C.red,C.amber,C.blue,C.purple,C.teal], borderColor:'#FFFFFF', borderWidth:3 }]
+    },
+    options:{ responsive:true, maintainAspectRatio:false, cutout:'65%',
+      plugins:{ legend:{ position:'bottom', labels:{boxWidth:8,boxHeight:8,font:{size:9},padding:8} },
+        tooltip:{ backgroundColor:'#FFFFFF', borderColor:'#D0D5DD', borderWidth:1, titleColor:'#1A1D26', bodyColor:'#5B6778', padding:8 } }
+    }
+  });
+}
+
+// ===== LEADERBOARD =====
+function renderLeaderboard(){
+  const el = document.getElementById('lbContainer');
+  const rows = distRows(selectedYear);
+  if(!rows.length){ el.innerHTML='<p style="color:var(--text-faint);padding:20px 0;">District data not available for '+selectedYear+'.</p>'; return; }
+  const metric = document.getElementById('lbMetric').value;
+  const withM = rows.map(r=>({...r, FatalRate:pct(r.Fatal,r.TotalAccidents)}));
+  const sorted = [...withM].sort((a,b)=> (b[metric]||0) - (a[metric]||0)).slice(0,12);
+  const max = Math.max(...sorted.map(r=>r[metric]||0));
+  el.innerHTML = sorted.map((r,i)=>{
+    let val = r[metric];
+    if(metric==='FatalRate') val=val.toFixed(1)+'%';
+    else if(metric==='FIR_Pct') val=(val||0).toFixed(1)+'%';
+    else val=fmt(val||0);
+    const w = max ? ((r[metric]||0)/max*100) : 0;
+    return '<div class="lb-row"><div class="rank">'+String(i+1).padStart(2,'0')+'</div><div class="name">'+r.District+'</div><div class="lb-track"><div class="lb-fill" style="width:'+w+'%"></div></div><div class="val">'+val+'</div></div>';
+  }).join('');
+}
+
+// ===== FIR CHART =====
+let firChart;
+function renderFIR(){
+  const rows = distRows(selectedYear);
+  const ctx = document.getElementById('firChart');
+  if(!rows.length){ if(firChart)firChart.destroy(); return; }
+  const sorted = [...rows].filter(r=>r.FIR_Pct!==null).sort((a,b)=>a.FIR_Pct-b.FIR_Pct);
+  const colors = sorted.map(r=>r.FIR_Pct>=90?C.teal:r.FIR_Pct>=75?C.amber:C.red);
+  const labels = sorted.map(r=>r.District.replace(/s+/g,' ').trim());
+  if(firChart) firChart.destroy();
+  firChart = new Chart(ctx, {
+    type:'bar',
+    data:{ labels, datasets:[{ label:'FIR Filed %', data:sorted.map(r=>r.FIR_Pct), backgroundColor:colors, borderRadius:3 }] },
+    options:{ responsive:true, maintainAspectRatio:false, indexAxis:'y',
+      plugins:{ legend:{display:false}, tooltip:{ backgroundColor:'#FFFFFF', borderColor:'#D0D5DD', borderWidth:1, titleColor:'#1A1D26', bodyColor:'#5B6778', padding:8 } },
+      scales:{ x:{ grid:gridOpt(), min:0, max:100, ticks:{font:{size:9}} }, y:{ grid:{display:false}, ticks:{font:{size:9}} } }
+    }
+  });
+}
+
+// ===== MACT CHART =====
+let mactChart;
+function renderMACT(){
+  const rows = distRows(selectedYear);
+  const ctx = document.getElementById('mactChart');
+  if(!rows.length){ if(mactChart)mactChart.destroy(); return; }
+  const sorted = [...rows].sort((a,b)=>b.TotalAccidents-a.TotalAccidents).slice(0,15);
+  const labels = sorted.map(r=>r.District.replace(/s+/g,' ').trim());
+  if(mactChart) mactChart.destroy();
+  mactChart = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels,
+      datasets:[
+        { label:'Completed', data:sorted.map(r=>r.Completed), backgroundColor:C.teal, borderRadius:3 },
+        { label:'Pending', data:sorted.map(r=>r.Pending), backgroundColor:C.red, borderRadius:3 },
+      ]
+    },
+    options:{ responsive:true, maintainAspectRatio:false, indexAxis:'y',
+      plugins:{ legend:{ position:'top', align:'end', labels:{boxWidth:9,boxHeight:9,usePointStyle:true,font:{size:9}} },
+        tooltip:{ backgroundColor:'#FFFFFF', borderColor:'#D0D5DD', borderWidth:1, titleColor:'#1A1D26', bodyColor:'#5B6778', padding:8 } },
+      scales:{ x:{ grid:gridOpt(), stacked:true, ticks:{font:{size:9}} }, y:{ grid:{display:false}, stacked:true, ticks:{font:{size:9}} } }
+    }
+  });
+}
+
+// ===== STAT CARDS =====
+function renderStatCards(){
+  const rows = distRows(selectedYear);
+  const el = document.getElementById('statCards');
+  if(!rows.length){
+    el.innerHTML='<div class="card" style="grid-column:span 4"><p style="color:var(--text-faint)">No compliance data for '+selectedYear+'.</p></div>';
+    return;
+  }
+  const totalFIR=rows.reduce((s,r)=>s+r.FIR_Filed_Raw,0);
+  const totalAcc=rows.reduce((s,r)=>s+r.TotalAccidents,0);
+  const firRate=pct(totalFIR,totalAcc);
+  const totalPending=rows.reduce((s,r)=>s+r.Pending,0);
+  const totalCompleted=rows.reduce((s,r)=>s+r.Completed,0);
+  const totalVehicles=rows.reduce((s,r)=>s+r.Vehicle_Total,0);
+  const totalAnimalK=rows.reduce((s,r)=>s+r.Animal_Killed,0);
+  const totalAnimalI=rows.reduce((s,r)=>s+r.Animal_Injured,0);
+  const totalProceeded=rows.reduce((s,r)=>s+r.MACT_Proceeded,0);
+  const totalKilled=rows.reduce((s,r)=>s+r.P_Killed,0);
+  const totalPersons=rows.reduce((s,r)=>s+r.P_Total,0);
+  const totalNFG=rows.reduce((s,r)=>s+r.P_NF_Grievous,0);
+  const totalNFM=rows.reduce((s,r)=>s+r.P_NF_Minor,0);
+  const lowestFIR=[...rows].filter(r=>r.FIR_Pct!==null).sort((a,b)=>a.FIR_Pct-b.FIR_Pct)[0];
+  const mactRate=pct(totalCompleted,totalCompleted+totalPending);
+  el.innerHTML = [
+    { tag:'FIR Filed', big:firRate.toFixed(1)+'%', desc:fmt(totalFIR)+' of '+fmt(totalAcc)+' accidents had FIR filed. Lowest: <b style="color:var(--text)">'+(lowestFIR?lowestFIR.District:'—')+'</b> ('+(lowestFIR?lowestFIR.FIR_Pct+'%':'—')+').' },
+    { tag:'MACT Claims', big:fmt(totalPending)+' pending', desc:fmt(totalCompleted)+' completed, '+fmt(totalProceeded)+' proceeded. Completion rate: '+mactRate.toFixed(1)+'% across all districts.' },
+    { tag:'Persons Impact', big:fmt(totalKilled)+' killed', desc:fmt(totalNFG)+' grievously injured, '+fmt(totalNFM)+' minor injured. Total affected: <b style="color:var(--text)">'+fmt(totalPersons)+'</b> persons.' },
+    { tag:'Vehicles & Animals', big:fmt(totalVehicles)+' vehicles', desc:'Involved in reported accidents. '+fmt(totalAnimalK)+' animals killed, '+fmt(totalAnimalI)+' injured in animal-involved incidents.' },
+  ].map(c=>'<div class="stat-card"><div class="top-row"><div class="icon-tag">'+c.tag+'</div></div><div class="big">'+c.big+'</div><div class="desc">'+c.desc+'</div></div>').join('');
+}
+
+// ===== DISTRICT TABLE =====
+const ALL_COLS = [
+  {key:'District', label:'District', format:null},
+  {key:'Code', label:'Code', format:null},
+  {key:'TotalAccidents', label:'Total', format:'num'},
+  {key:'Fatal', label:'Fatal', format:'num'},
+  {key:'NF_Total', label:'Non-Fatal', format:'num'},
+  {key:'NF_Grievous', label:'NF Grievous', format:'num'},
+  {key:'NF_MinorHosp', label:'NF MinorHosp', format:'num'},
+  {key:'NF_MinorNonHosp', label:'NF MinNonHosp', format:'num'},
+  {key:'NF_NoInjury', label:'NF NoInj', format:'num'},
+  {key:'FatalRate', label:'Fatality %', format:'pct'},
+  {key:'P_Killed', label:'Killed', format:'num'},
+  {key:'P_NF_Grievous', label:'Pers Grievous', format:'num'},
+  {key:'P_NF_Minor', label:'Pers Minor', format:'num'},
+  {key:'P_NF_NoInjury', label:'Pers NoInj', format:'num'},
+  {key:'P_Total', label:'Pers Total', format:'num'},
+  {key:'FIR_Filed_Raw', label:'FIR Filed', format:'num'},
+  {key:'FIR_Pct', label:'FIR %', format:'pct'},
+  {key:'MACT_Proceeded', label:'MACT Proceeded', format:'num'},
+  {key:'Pending', label:'MACT Pending', format:'num'},
+  {key:'Completed', label:'MACT Completed', format:'num'},
+  {key:'Vehicle_Total', label:'Vehicles', format:'num'},
+  {key:'Animal_Killed', label:'Animals Killed', format:'num'},
+  {key:'Animal_Injured', label:'Animals Injured', format:'num'},
+];
+
+let visibleCols = ['District','TotalAccidents','Fatal','NF_Total','FatalRate','P_Killed','P_Total','FIR_Pct','Pending','Vehicle_Total','Animal_Killed'];
+let tableSort = { key:'TotalAccidents', dir:-1 };
+let tableFilter = '';
+
+function renderColToggle(){
+  const el = document.getElementById('colToggle');
+  el.innerHTML = ALL_COLS.filter(c=>c.key!=='District').map(c=>
+    '<button class="'+(visibleCols.includes(c.key)?'active':'')+'" data-key="'+c.key+'">'+c.label+'</button>'
+  ).join('');
+}
+
+function tableData(){
+  const rows = distRows(selectedYear).map(r => ({...r, FatalRate: pct(r.Fatal, r.TotalAccidents)}));
+  return rows.filter(r => r.District.toLowerCase().includes(tableFilter.toLowerCase()))
+    .sort((a,b) => (a[tableSort.key] - b[tableSort.key]) * tableSort.dir);
+}
+
+function renderTable(){
+  const thead = document.getElementById('tableHead');
+  const tbody = document.getElementById('districtTableBody');
+  const cols = ALL_COLS.filter(c => visibleCols.includes(c.key));
+  thead.innerHTML = '<tr>'+cols.map(c=>'<th data-key="'+c.key+'"'+(tableSort.key===c.key?' class="sorted"':'')+'>'+c.label+'</th>').join('')+'</tr>';
+  const rows = tableData();
+  if(!rows.length){
+    tbody.innerHTML='<tr><td colspan="'+cols.length+'" style="text-align:center;padding:30px;color:var(--text-faint);">No data.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map(r=>{
+    let cells = cols.map(c=>{
+      let v = r[c.key];
+      if(c.key==='District') return '<td class="name-cell">'+v+'</td>';
+      if(c.format==='pct' || c.key==='FIR_Pct') {
+        if(v===null||v===undefined) return '<td>—</td>';
+        if(c.key==='FatalRate') return '<td><span class="badge '+(v>=45?'high':v>=25?'mid':'low')+'">'+v.toFixed(1)+'%</span></td>';
+        return '<td>'+v+'%</td>';
+      }
+      if(c.format==='num') return '<td>'+fmt(v||0)+'</td>';
+      return '<td>'+v+'</td>';
+    });
+    return '<tr>'+cells.join('')+'</tr>';
+  }).join('');
+  document.getElementById('tableHead').addEventListener('click', function(e){
+    const th = e.target.closest('th'); if(!th) return;
+    const key = th.dataset.key;
+    if(tableSort.key===key) tableSort.dir*=-1;
+    else { tableSort={key, dir:-1}; }
+    renderTable();
+  });
+}
+
+// ===== EVENT LISTENERS =====
+document.getElementById('trendMetric').addEventListener('change', renderTrendChart);
+document.getElementById('timeMetric').addEventListener('change', renderTimeChart);
+document.getElementById('lbMetric').addEventListener('change', renderLeaderboard);
+document.getElementById('tableSearch').addEventListener('input', e=>{ tableFilter=e.target.value; renderTable(); });
+document.getElementById('colToggle').addEventListener('click', e=>{
+  const btn = e.target.closest('button'); if(!btn) return;
+  const key = btn.dataset.key;
+  const idx = visibleCols.indexOf(key);
+  if(idx>=0) visibleCols.splice(idx,1);
+  else visibleCols.push(key);
+  btn.classList.toggle('active');
+  renderTable();
+});
+document.getElementById('personViewToggle').addEventListener('click', e=>{
+  const btn=e.target.closest('button'); if(!btn) return;
+  document.querySelectorAll('#personViewToggle button').forEach(b=>b.classList.toggle('active',b===btn));
+  renderPersons();
+});
+
+// ===== RENDER ALL =====
+function renderAll(){
+  renderYearPicker();
+  renderKPIBoard();
+  renderTrendChart();
+  renderNFBreakdown();
+  renderPersons();
+  renderTimeChart();
+  renderAnimals();
+  renderSeverity();
+  renderLeaderboard();
+  renderFIR();
+  renderMACT();
+  renderStatCards();
+  renderColToggle();
+  renderTable();
+}
+renderAll();
+</script>
+</body>
+</html>

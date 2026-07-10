@@ -1,0 +1,11 @@
+.env
+*.sqlite3
+*.py
+*.ipynb
+*.md
+*.pptx
+node_modules/
+__pycache__/
+.ipynb_checkpoints/
+static/
+media/
