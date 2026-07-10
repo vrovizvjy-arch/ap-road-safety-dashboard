@@ -1,0 +1,21 @@
+{% extends 'analytics/base.html' %}
+{% block title %}My Files - Police Data Analytics{% endblock %}
+{% block content %}
+<h2>Uploaded Files</h2>
+{% if files %}
+    <table class="table table-striped mt-3">
+        <thead><tr><th>File</th><th>Uploaded</th><th></th></tr></thead>
+        <tbody>
+            {% for f in files %}
+            <tr>
+                <td>{{ f.file.name }}</td>
+                <td>{{ f.uploaded_at }}</td>
+                <td><a href="{% url 'dashboard' f.id %}" class="btn btn-sm btn-primary">View Dashboard</a></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% else %}
+    <p class="mt-3">No files uploaded yet. <a href="{% url 'upload' %}">Upload one now</a>.</p>
+{% endif %}
+{% endblock %}

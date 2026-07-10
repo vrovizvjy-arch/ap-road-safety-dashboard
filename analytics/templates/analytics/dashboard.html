@@ -1,0 +1,52 @@
+{% load analytics_extras %}
+{% extends 'analytics/base.html' %}
+{% block title %}Dashboard - {{ uploaded.file.name }}{% endblock %}
+{% block content %}
+<h2>{{ uploaded.file.name }}</h2>
+<p class="text-muted">{{ total_rows }} rows &middot; Uploaded {{ uploaded.uploaded_at }}</p>
+
+{% if summary %}
+<div class="card mb-4">
+    <div class="card-header"><strong>Numeric Summary</strong></div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered">
+                <thead>
+                    <tr><th>Stat</th>{% for col in numeric_cols %}<th>{{ col }}</th>{% endfor %}</tr>
+                </thead>
+                <tbody>
+                    {% for stat, values in summary.items %}
+                    <tr>
+                        <td>{{ stat }}</td>
+                        {% for col in numeric_cols %}
+                        <td>{{ values|get_item:col|floatformat:2 }}</td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="card">
+    <div class="card-header"><strong>Data Preview (first 100 rows)</strong></div>
+    <div class="card-body">
+        <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+            <table class="table table-sm table-striped">
+                <thead class="sticky-top bg-white">
+                    <tr>{% for col in columns %}<th>{{ col }}</th>{% endfor %}</tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                    <tr>{% for col in columns %}<td>{{ row|get_item:col }}</td>{% endfor %}</tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<a href="{% url 'upload' %}" class="btn btn-secondary mt-3">Upload another file</a>
+{% endblock %}

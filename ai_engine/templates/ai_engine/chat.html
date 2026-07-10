@@ -1,0 +1,149 @@
+{% extends 'analytics/base.html' %}
+{% load static %}
+{% block title %}AI Investigation Assistant{% endblock %}
+{% block content %}
+<style>
+    #chat-messages { height: 60vh; overflow-y: auto; border: 1px solid #dee2e6; border-radius: .375rem; padding: 1rem; background: #f8f9fa; }
+    .msg-user { text-align: right; margin-bottom: .75rem; }
+    .msg-user .bubble { background: #0d6efd; color: #fff; display: inline-block; padding: .5rem 1rem; border-radius: 1rem 1rem 0 1rem; max-width: 75%; text-align: left; }
+    .msg-assistant { text-align: left; margin-bottom: .75rem; }
+    .msg-assistant .bubble { background: #e9ecef; color: #212529; display: inline-block; padding: .5rem 1rem; border-radius: 1rem 1rem 1rem 0; max-width: 75%; text-align: left; }
+    .msg-assistant .badge-agent { font-size: .65rem; vertical-align: super; }
+    .typing-dots::after { content: ''; animation: dots 1.5s steps(4, end) infinite; }
+    @keyframes dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
+    .sources { font-size: .75rem; color: #6c757d; margin-top: .25rem; }
+    #suggestions button { margin: .2rem; }
+</style>
+
+<h2 class="mb-3">AI Investigation Assistant</h2>
+<div class="row">
+    <div class="col-md-9">
+        <div id="chat-messages">
+            {% for msg in messages %}
+                <div class="msg-{{ msg.role }}">
+                    <div class="bubble">
+                        {% if msg.role == "assistant" and msg.agent_type %}
+                            <span class="badge bg-secondary badge-agent">{{ msg.agent_type }}</span><br>
+                        {% endif %}
+                        {{ msg.content|linebreaksbr }}
+                        {% if msg.role == "assistant" and msg.metadata_json.sources %}
+                            <div class="sources">
+                                <strong>Sources:</strong> {{ msg.metadata_json.sources|join:", " }}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% empty %}
+                <p class="text-muted text-center mt-5">Ask a question to get started.</p>
+            {% endfor %}
+        </div>
+
+        <div class="input-group mt-3">
+            <input type="text" id="query-input" class="form-control" placeholder="Ask about SOPs, cases, or data analysis..." autofocus>
+            <button class="btn btn-primary" id="send-btn" onclick="sendQuery()">Send</button>
+        </div>
+
+        <div id="suggestions" class="mt-2">
+            <button class="btn btn-outline-secondary btn-sm" onclick="useSuggestion(this)">What are the suspect monitoring procedures?</button>
+            <button class="btn btn-outline-secondary btn-sm" onclick="useSuggestion(this)">How is silent SMS tracking done?</button>
+            <button class="btn btn-outline-secondary btn-sm" onclick="useSuggestion(this)">Analyze crime trends from uploaded data</button>
+            <button class="btn btn-outline-secondary btn-sm" onclick="useSuggestion(this)">What drone policing methods are available?</button>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header"><strong>Agent Status</strong></div>
+            <div class="card-body small">
+                <p><span class="badge bg-success">SOP Knowledge</span> — RAG on {{ sop_doc_count|default:"12" }} SOP docs</p>
+                <p><span class="badge bg-primary">Investigation</span> — Link analysis & profiling</p>
+                <p><span class="badge bg-warning text-dark">Analysis</span> — Data trend analysis</p>
+                <p><span class="badge bg-info">Orchestrator</span> — Smart routing</p>
+                <hr>
+                <button class="btn btn-outline-danger btn-sm w-100" onclick="rebuildSOP()">Rebuild SOP Index</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const chatEl = document.getElementById('chat-messages');
+    chatEl.scrollTop = chatEl.scrollHeight;
+
+    document.getElementById('query-input').addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') sendQuery();
+    });
+
+    function useSuggestion(btn) {
+        document.getElementById('query-input').value = btn.textContent;
+        sendQuery();
+    }
+
+    function sendQuery() {
+        const input = document.getElementById('query-input');
+        const query = input.value.trim();
+        if (!query) return;
+
+        input.value = '';
+        document.getElementById('send-btn').disabled = true;
+
+        addMessage('user', query);
+
+        const typingId = 'typing-' + Date.now();
+        chatEl.innerHTML += `<div class="msg-assistant" id="${typingId}"><div class="bubble"><em>Analyzing<span class="typing-dots"></span></em></div></div>`;
+        chatEl.scrollTop = chatEl.scrollHeight;
+
+        fetch('{% url "chat_api" %}', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
+            body: JSON.stringify({ query: query })
+        })
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById(typingId).remove();
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble';
+
+            let html = '';
+            if (data.agent) {
+                html += `<span class="badge bg-secondary badge-agent">${data.agent}</span><br>`;
+            }
+            html += data.answer.replace(/\n/g, '<br>');
+            if (data.sources && data.sources.length) {
+                html += `<div class="sources"><strong>Sources:</strong> ${data.sources.join(', ')}</div>`;
+            }
+            bubble.innerHTML = html;
+
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'msg-assistant';
+            msgDiv.appendChild(bubble);
+            chatEl.appendChild(msgDiv);
+            chatEl.scrollTop = chatEl.scrollHeight;
+        })
+        .catch(err => {
+            document.getElementById(typingId).innerHTML = `<div class="bubble text-danger">Error: ${err.message}</div>`;
+        })
+        .finally(() => {
+            document.getElementById('send-btn').disabled = false;
+            input.focus();
+        });
+    }
+
+    function addMessage(role, text) {
+        const div = document.createElement('div');
+        div.className = `msg-${role}`;
+        div.innerHTML = `<div class="bubble">${text.replace(/\n/g, '<br>')}</div>`;
+        chatEl.appendChild(div);
+        chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    function rebuildSOP() {
+        if (!confirm('Rebuild the SOP vector index? This may take a moment.')) return;
+        fetch('{% url "rebuild_sop" %}', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
+        })
+        .then(r => r.json())
+        .then(d => alert(d.message || d.error));
+    }
+</script>
+{% endblock %}

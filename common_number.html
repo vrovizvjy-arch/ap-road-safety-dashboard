@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Common Number Analysis — CDR/IPDR Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;background:#07070d;color:#e2e2f0;min-height:100vh}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:rgba(255,255,255,0.02)}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.08);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,0.15)}
+::selection{background:rgba(108,92,231,0.3);color:#fff}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideDown{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.glass{background:linear-gradient(135deg,rgba(22,22,45,0.94),rgba(14,14,30,0.97));border:1px solid rgba(255,255,255,0.06);border-radius:14px;backdrop-filter:blur(12px)}
+.glass-glow{box-shadow:0 0 30px rgba(108,92,231,0.06)}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 20px;background:rgba(8,8,16,0.95);border-bottom:1px solid rgba(255,255,255,0.04);position:sticky;top:0;z-index:100}
+header h1{font-size:15px;font-weight:700;background:linear-gradient(135deg,#e2e2f0,#a78bfa 60%,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-.3px}
+header .tag{font-size:9px;color:#555;font-weight:500;letter-spacing:.5px;text-transform:uppercase;background:rgba(255,255,255,0.03);padding:3px 10px;border-radius:20px;border:1px solid rgba(255,255,255,0.04)}
+header nav{display:flex;gap:6px}
+header nav a{color:#666;text-decoration:none;font-size:11px;padding:4px 10px;border-radius:6px;transition:all .2s;font-weight:500}
+header nav a:hover{color:#a78bfa;background:rgba(108,92,231,0.08)}
+header nav a.act{color:#a78bfa;background:rgba(108,92,231,0.1)}
+.container{max-width:1360px;margin:0 auto;padding:10px 16px}
+.up{padding:40px 24px;cursor:pointer;border:2px dashed rgba(255,255,255,0.05);border-radius:16px;margin:16px 0;transition:all .3s;animation:fadeIn .5s}
+.up:hover{border-color:rgba(108,92,231,0.3);background:rgba(108,92,231,0.03);transform:translateY(-2px)}
+.up input{display:none}
+.up .ic{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,rgba(108,92,231,0.2),rgba(168,85,247,0.1));display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-size:24px;color:#a78bfa;border:1px solid rgba(108,92,231,0.2)}
+.up h2{font-size:16px;font-weight:700;text-align:center;background:linear-gradient(135deg,#e2e2f0,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.up p{color:#555;font-size:12px;text-align:center;margin-top:4px}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.toolbar .btn{padding:6px 14px;border:none;border-radius:6px;background:linear-gradient(135deg,#6c5ce7,#a855f7);color:#fff;font-size:10px;font-weight:600;cursor:pointer;transition:all .25s;letter-spacing:.3px;text-transform:uppercase;display:inline-flex;align-items:center;gap:4px}
+.toolbar .btn:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(108,92,231,0.3)}
+.toolbar .btn:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+.toolbar .btn-ghost{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.06);color:#888}
+.toolbar .btn-ghost:hover{background:rgba(255,255,255,0.08);box-shadow:none}
+.toolbar .btn-small{padding:4px 10px;font-size:9px}
+.toolbar .btn-danger{background:linear-gradient(135deg,#ef4444,#dc2626)}
+.toolbar .btn-green{background:linear-gradient(135deg,#10b981,#059669)}
+
+.fb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;margin-bottom:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:rgba(255,255,255,0.02)}
+.fb label{font-size:8px;color:#555;text-transform:uppercase;letter-spacing:.5px;font-weight:600;margin-right:2px}
+.fb select,.fb input{padding:5px 8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.06);border-radius:5px;color:#e2e2f0;font-size:11px;outline:none;min-width:90px}
+.fb select:focus,.fb input:focus{border-color:rgba(108,92,231,0.3)}
+.fb select option{background:#12122a}
+.fb .fb-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+
+.tabs{display:flex;gap:0;margin-bottom:0;border-bottom:1px solid rgba(255,255,255,0.04)}
+.tabs div{padding:9px 18px;font-size:12px;cursor:pointer;color:#555;border-bottom:2px solid transparent;transition:all .2s;font-weight:500}
+.tabs div:hover{color:#aaa}
+.tabs div.act{color:#a78bfa;border-bottom-color:#a78bfa;background:rgba(108,92,231,0.03)}
+.tc{display:none;padding-top:10px;animation:fadeIn .35s}
+.tc.act{display:block}
+
+.sec{padding:16px;margin-bottom:10px}
+.sec h2{font-size:13px;font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:6px;color:#e2e2f0}
+.sec .d{color:#555;font-size:11px;margin-bottom:8px;font-weight:400}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px}
+.k{text-align:center;padding:14px 10px;border-radius:12px;position:relative;overflow:hidden;cursor:default;transition:all .3s;animation:fadeIn .5s both}
+.k:hover{transform:translateY(-2px)}
+.k .n{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.k .l{font-size:9px;color:#666;margin-top:3px;text-transform:uppercase;letter-spacing:.5px;font-weight:500}
+.k .s{font-size:8px;color:#444;margin-top:1px}
+.k::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:12px 12px 0 0}
+.k.purple::after{background:linear-gradient(90deg,#a78bfa,#7c3aed)}.k.blue::after{background:linear-gradient(90deg,#60a5fa,#3b82f6)}
+.k.red::after{background:linear-gradient(90deg,#f87171,#ef4444)}.k.green::after{background:linear-gradient(90deg,#34d399,#10b981)}
+.k.orange::after{background:linear-gradient(90deg,#fb923c,#f97316)}.k.pink::after{background:linear-gradient(90deg,#f472b6,#ec4899)}
+.k.purple .n{color:#a78bfa}.k.blue .n{color:#60a5fa}.k.red .n{color:#f87171}.k.green .n{color:#34d399}.k.orange .n{color:#fb923c}.k.pink .n{color:#f472b6}
+
+table{width:100%;border-collapse:collapse}
+th{padding:7px 8px;text-align:left;font-size:9px;color:#a78bfa;background:rgba(255,255,255,0.02);position:sticky;top:0;white-space:nowrap;text-transform:uppercase;letter-spacing:.5px;font-weight:600;cursor:pointer;user-select:none}
+th:hover{color:#c4b5fd}
+td{padding:5px 8px;border-bottom:1px solid rgba(255,255,255,0.02);white-space:nowrap;transition:background .15s;font-size:12px}
+tr:hover td{background:rgba(108,92,231,0.04)}
+tr.cursor-pointer{cursor:pointer}
+.tw{max-height:480px;overflow-y:auto;border-radius:8px;border:1px solid rgba(255,255,255,0.04);font-size:11px}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+@media(max-width:900px){.grid-2,.grid-3{grid-template-columns:1fr}}
+
+.ld{text-align:center;padding:40px;color:#555;font-size:13px}
+.badge{display:inline-flex;padding:2px 7px;border-radius:10px;font-size:9px;font-weight:500;line-height:1.3}
+.badge-purple{background:rgba(108,92,231,0.15);color:#a78bfa}
+.badge-red{background:rgba(248,113,113,0.12);color:#f87171}
+.badge-green{background:rgba(52,211,153,0.12);color:#34d399}
+.badge-yellow{background:rgba(251,191,36,0.12);color:#fbbf24}
+.badge-blue{background:rgba(96,165,250,0.12);color:#60a5fa}
+
+.file-tag{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;background:rgba(108,92,231,0.1);border:1px solid rgba(108,92,231,0.15);border-radius:6px;font-size:10px;color:#a78bfa;margin:2px}
+.file-tag .rm{cursor:pointer;color:#666;font-size:12px;line-height:1}
+.file-tag .rm:hover{color:#f87171}
+
+/* Context Menu */
+.ctx-menu{position:fixed;z-index:1000;background:#1a1a35;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:4px;min-width:200px;box-shadow:0 8px 40px rgba(0,0,0,0.5);display:none;animation:fadeIn .12s}
+.ctx-menu .mi{padding:8px 14px;font-size:11px;color:#ccc;cursor:pointer;border-radius:6px;display:flex;align-items:center;gap:8px;transition:all .1s}
+.ctx-menu .mi:hover{background:rgba(108,92,231,0.15);color:#e2e2f0}
+.ctx-menu .mi .ic{width:16px;text-align:center;font-size:12px;color:#a78bfa}
+.ctx-menu .sep{height:1px;background:rgba(255,255,255,0.04);margin:3px 6px}
+
+/* Modal */
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);z-index:500;display:none;align-items:center;justify-content:center;animation:fadeIn .15s}
+.modal-overlay.act{display:flex}
+.modal{background:#12122a;border:1px solid rgba(255,255,255,0.06);border-radius:16px;width:90%;max-width:1100px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.5);animation:slideDown .2s}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid rgba(255,255,255,0.04);position:sticky;top:0;background:#12122a;z-index:10;border-radius:16px 16px 0 0}
+.modal-header h2{font-size:14px;font-weight:700;color:#e2e2f0}
+.modal-header .close{width:28px;height:28px;border-radius:50%;border:none;background:rgba(255,255,255,0.04);color:#888;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.modal-header .close:hover{background:rgba(248,113,113,0.15);color:#f87171}
+.modal-body{padding:20px}
+
+/* Report sections */
+.rsec{margin-bottom:20px;padding:16px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:rgba(255,255,255,0.015)}
+.rsec h3{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#a78bfa;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.rsec .info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.rsec .info-grid .ig{background:rgba(255,255,255,0.02);padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.03)}
+.rsec .info-grid .ig .il{font-size:8px;color:#555;text-transform:uppercase;letter-spacing:.5px;font-weight:600;margin-bottom:2px}
+.rsec .info-grid .ig .iv{font-size:14px;font-weight:700;color:#e2e2f0}
+.timeline-item{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.02);font-size:11px}
+.timeline-item .td{color:#a78bfa;font-weight:600;min-width:80px}
+.timeline-item .tl{color:#999}
+.timeline-item .thigh{color:#f87171;font-weight:600}
+
+/* IMEI bar */
+.imei-bar{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.imei-tag{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.12);border-radius:5px;font-size:10px;color:#60a5fa}
+.imei-tag .sim{color:#34d399;font-size:8px}
+
+.call-detail-row{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.02);font-size:11px;flex-wrap:wrap}
+.call-detail-row .cd{min-width:60px;color:#999}
+.call-detail-row .cdv{color:#e2e2f0;font-weight:500}
+
+.insights-box{padding:12px 16px;margin-bottom:10px;background:linear-gradient(135deg,rgba(108,92,231,0.04),rgba(168,85,247,0.02));border:1px solid rgba(108,92,231,0.08);border-radius:10px}
+.insights-box h4{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#a78bfa;margin-bottom:6px;font-weight:600}
+.insights-box ul{list-style:none;display:flex;flex-wrap:wrap;gap:4px}
+.insights-box li{font-size:11px;color:#999;padding:4px 10px;background:rgba(255,255,255,0.03);border-radius:6px;border:1px solid rgba(255,255,255,0.04)}
+
+@media print{body{background:#fff;color:#111}.glass,.insights-box{border:1px solid #ddd;background:#fff;box-shadow:none}header{position:static;border-bottom:1px solid #ddd}.container{max-width:100%;padding:0}.ctx-menu,.toolbar .btn,.up{display:none!important}.modal-overlay{position:static;display:block!important;background:none}.modal{max-width:100%;width:100%;border:none;box-shadow:none;max-height:none}.modal-header .close{display:none!important}}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(3,1fr)}.k .n{font-size:18px}.fb select,.fb input{min-width:70px;font-size:10px}}
+</style>
+</head>
+<body>
+<header>
+<h1>Common Number Analysis</h1>
+<span class="tag">CDR / IPDR Intelligence Module</span>
+<nav>
+<a href="#" class="act" onclick="showTab('search')">Search</a>
+<a href="#" onclick="showTab('files')">Case Files</a>
+<a href="#" onclick="showTab('results')">Results</a>
+<a href="police_analytics.html" target="_blank">Main Dashboard</a>
+</nav>
+</header>
+<div class="container">
+
+<!-- Upload Area -->
+<div class="up" id="uz" onclick="document.getElementById('f').click()">
+<input type="file" id="f" accept=".xlsx,.xls,.csv" multiple>
+<div class="ic">+</div>
+<h2>Upload CDR / IPDR Case Files</h2>
+<p>Upload multiple Excel or CSV files — each file labelled with Crime No.</p>
+</div>
+
+<!-- Main App -->
+<div id="app" style="display:none">
+
+<!-- File Management Bar -->
+<div class="fb" id="fileBar">
+<label>Case Files Loaded</label>
+<div id="fileTags"></div>
+<button class="btn btn-small btn-ghost" onclick="document.getElementById('f').click()">+ Add</button>
+<button class="btn btn-small btn-danger" onclick="clearAll()" style="margin-left:auto">Clear All</button>
+</div>
+
+<!-- KPIs -->
+<div class="kpis" id="kpis"></div>
+
+<!-- Tabs -->
+<div class="tabs">
+<div class="act" data-tab="search" onclick="showTab('search')">Crime No Wise Search</div>
+<div data-tab="results" onclick="showTab('results')">Common Numbers</div>
+<div data-tab="compare" onclick="showTab('compare')">IMEI Analysis</div>
+</div>
+
+<!-- Search Tab -->
+<div class="tc act" id="t-search">
+<div class="glass sec">
+<h2>Search Parameters</h2>
+<div class="d">Select crime numbers to compare and find common numbers across cases</div>
+<div class="fb">
+<div class="fb-group"><label>Crime No 1</label><select id="crime1"><option value="">-- Select --</option></select></div>
+<div class="fb-group"><label>Crime No 2</label><select id="crime2"><option value="">-- Select --</option></select></div>
+<div class="fb-group"><label>Crime No 3</label><select id="crime3"><option value="">-- Select --</option></select></div>
+<div class="fb-group"><label>Crime No 4</label><select id="crime4"><option value="">-- Select --</option></select></div>
+<button class="btn" onclick="findCommon()">Find Common Numbers</button>
+</div>
+</div>
+
+<div class="glass sec">
+<h2>Date & Time Filters</h2>
+<div class="d">Filter by call date/time range and activity period</div>
+<div class="fb" style="margin-bottom:0">
+<div class="fb-group"><label>From Date</label><input type="date" id="fromDate"></div>
+<div class="fb-group"><label>To Date</label><input type="date" id="toDate"></div>
+<div class="fb-group"><label>Time Slot From</label><input type="time" id="timeFrom" value="00:00"></div>
+<div class="fb-group"><label>Time Slot To</label><input type="time" id="timeTo" value="23:59"></div>
+<div class="fb-group">
+<label>Period</label>
+<select id="periodFilter"><option value="">All</option><option value="day">Day (6AM–6PM)</option><option value="night">Night (6PM–6AM)</option></select>
+</div>
+<div class="fb-group">
+<label>Incident Match</label>
+<select id="incidentFilter"><option value="">Off</option><option value="before">Before Incident</option><option value="after">After Incident</option><option value="around">Around Incident (±1hr)</option></select>
+<input type="datetime-local" id="incidentTime" style="min-width:160px">
+</div>
+<button class="btn btn-small btn-ghost" onclick="applyFilters()">Apply Filters</button>
+<button class="btn btn-small btn-ghost" onclick="resetFilters()">Reset</button>
+</div>
+</div>
+</div>
+
+<!-- Results Tab -->
+<div class="tc" id="t-results">
+<div class="glass sec">
+<h2>Common Numbers Across Cases</h2>
+<div class="d" id="resultSummary">Select crime numbers and click "Find Common Numbers"</div>
+<div class="toolbar">
+<button class="btn" onclick="exportPDF()">PDF Export</button>
+<button class="btn btn-green" onclick="exportExcel()">Excel Export</button>
+<button class="btn btn-ghost" onclick="showDetailedReport(currentCtxNum)" id="reportBtn" disabled>Detailed Report</button>
+</div>
+<div class="tw" id="resultTable"><div class="ld">No results yet</div></div>
+</div>
+</div>
+
+<!-- IMEI Tab -->
+<div class="tc" id="t-compare">
+<div class="glass sec">
+<h2>IMEI & Device Analysis</h2>
+<div class="d">Compare IMEI numbers across cases to detect common handset usage</div>
+<div class="fb">
+<div class="fb-group"><label>Search IMEI</label><input type="text" id="imeiSearch" placeholder="Enter IMEI..." style="min-width:180px"></div>
+<div class="fb-group"><label>Search Mobile</label><input type="text" id="mobileSearch" placeholder="Enter mobile number..." style="min-width:180px"></div>
+<button class="btn" onclick="searchIMEI()">Search</button>
+</div>
+<div class="tw" id="imeiTable"><div class="ld">Enter IMEI or Mobile Number to search</div></div>
+</div>
+</div>
+
+</div><!-- end #app -->
+</div><!-- end .container -->
+
+<!-- Context Menu -->
+<div class="ctx-menu" id="ctxMenu">
+<div class="mi" onclick="ctxAction('report')"><span class="ic">📋</span> Open Detailed Report</div>
+<div class="mi" onclick="ctxAction('calls')"><span class="ic">📞</span> View Call Details</div>
+<div class="sep"></div>
+<div class="mi" onclick="ctxAction('suspect')"><span class="ic">👤</span> Add to Suspect Group</div>
+<div class="mi" onclick="ctxAction('cases')"><span class="ic">🔗</span> Common Cases View</div>
+<div class="sep"></div>
+<div class="mi" onclick="ctxAction('copyNum')"><span class="ic">📄</span> Copy Number</div>
+<div class="mi" onclick="ctxAction('copyIMEI')"><span class="ic">📄</span> Copy IMEI</div>
+<div class="mi" onclick="ctxAction('copyAll')"><span class="ic">📄</span> Copy Complete Details</div>
+</div>
+
+<!-- Detailed Report Modal -->
+<div class="modal-overlay" id="reportModal">
+<div class="modal">
+<div class="modal-header">
+<h2 id="reportTitle">Detailed Common Number Report</h2>
+<button class="close" onclick="closeModal('reportModal')">✕</button>
+</div>
+<div class="modal-body" id="reportBody"></div>
+</div>
+</div>
+
+<!-- Call Details Modal -->
+<div class="modal-overlay" id="callsModal">
+<div class="modal">
+<div class="modal-header">
+<h2 id="callsTitle">Call Details</h2>
+<button class="close" onclick="closeModal('callsModal')">✕</button>
+</div>
+<div class="modal-body" id="callsBody"></div>
+</div>
+</div>
+
+<!-- Suspect Group Modal -->
+<div class="modal-overlay" id="suspectModal">
+<div class="modal" style="max-width:500px">
+<div class="modal-header">
+<h2>Add to Suspect Group</h2>
+<button class="close" onclick="closeModal('suspectModal')">✕</button>
+</div>
+<div class="modal-body" id="suspectBody"></div>
+</div>
+</div>
+
+<!-- Common Cases Modal -->
+<div class="modal-overlay" id="casesModal">
+<div class="modal" style="max-width:700px">
+<div class="modal-header">
+<h2>Common Cases</h2>
+<button class="close" onclick="closeModal('casesModal')">✕</button>
+</div>
+<div class="modal-body" id="casesBody"></div>
+</div>
+</div>
+
+<script>
+// ─── Data Store ───────────────────────────────────────────────────────────────
+var caseFiles = {};       // { crimeNo: { records: [...], fileName: string } }
+var crimeNos = [];        // ordered list of crime numbers
+var commonResults = [];   // { number: string, imei: string, cases: [...], count: int, groups: int, records: [...] }
+var currentCtxNum = null; // number under right-click
+
+// ─── Utility ──────────────────────────────────────────────────────────────────
+function $(id){return document.getElementById(id)}
+function fmtDate(d){if(!d)return'-';try{return new Date(d).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}catch(e){return d}}
+function fmtDateTime(d){if(!d)return'-';try{return new Date(d).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return d}}
+function isNight(dt){var h=new Date(dt).getHours();return h<6||h>=18}
+function pad(v){return String(v).padStart(2,'0')}
+
+// ─── File Upload ──────────────────────────────────────────────────────────────
+$('f').onchange = function(e){
+  var files = e.target.files;
+  if(!files.length)return;
+  loadFiles(files);
+};
+
+function loadFiles(files){
+  var pending = [];
+  for(var i=0;i<files.length;i++){
+    (function(file){
+      pending.push(file);
+      var r = new FileReader();
+      r.onload = function(ev){
+        try{
+          var wb = XLSX.read(file.name.match(/csv$/i) ? ev.target.result : new Uint8Array(ev.target.result), {
+            type: file.name.match(/csv$/i) ? 'string' : 'array'
+          });
+          var data = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {defval:''});
+          if(!data.length){alert('Empty file: '+file.name);return;}
+          
+          // Extract crime number from file name or first column
+          var crimeNo = prompt('Enter Crime Number for "'+file.name+'":', file.name.replace(/\.[^.]+$/,'').replace(/[_-]/g,' '));
+          if(!crimeNo) crimeNo = file.name.replace(/\.[^.]+$/,'');
+          
+          // Normalise all records
+          var records = data.map(function(r,i){
+            var row = {};
+            Object.keys(r).forEach(function(k){ row[k.trim()] = String(r[k]).trim(); });
+            return row;
+          });
+          
+          caseFiles[crimeNo] = { records: records, fileName: file.name };
+          updateCrimeSelects();
+          updateFileTags();
+          updateKPIs();
+          $('app').style.display='block';
+          $('uz').style.display='none';
+        } catch(e2){
+          alert('Error reading '+file.name+': '+e2.message);
+        }
+      };
+      r.onerror = function(){ alert('Failed to read: '+file.name); };
+      file.name.match(/csv$/i) ? r.readAsText(file) : r.readAsArrayBuffer(file);
+    })(files[i]);
+  }
+}
+
+function updateCrimeSelects(){
+  crimeNos = Object.keys(caseFiles);
+  var opts = '<option value="">-- Select --</option>';
+  crimeNos.forEach(function(cn){ opts += '<option value="'+cn.replace(/"/g,'&quot;')+'">'+cn+'</option>'; });
+  ['crime1','crime2','crime3','crime4'].forEach(function(id){ $(id).innerHTML = opts; });
+}
+
+function updateFileTags(){
+  var h = '';
+  Object.keys(caseFiles).forEach(function(cn){
+    h += '<span class="file-tag">'+cn+' ('+caseFiles[cn].records.length+' recs) <span class="rm" onclick="removeCase(\''+cn.replace(/'/g,"\\'")+'\')">&times;</span></span>';
+  });
+  $('fileTags').innerHTML = h;
+}
+
+function removeCase(cn){
+  delete caseFiles[cn];
+  updateCrimeSelects();
+  updateFileTags();
+  updateKPIs();
+}
+
+function clearAll(){
+  if(!Object.keys(caseFiles).length)return;
+  if(!confirm('Remove all case files?'))return;
+  caseFiles = {};
+  updateCrimeSelects();
+  updateFileTags();
+  updateKPIs();
+  $('resultTable').innerHTML = '<div class="ld">No results yet</div>';
+  $('resultSummary').textContent = 'Select crime numbers and click "Find Common Numbers"';
+  commonResults = [];
+  $('uz').style.display='block';
+  $('app').style.display='none';
+}
+
+// ─── KPIs ─────────────────────────────────────────────────────────────────────
+function updateKPIs(){
+  var total = Object.keys(caseFiles).length;
+  var recs = 0; Object.keys(caseFiles).forEach(function(cn){ recs += caseFiles[cn].records.length; });
+  var items = [
+    {cls:'purple',n:total,l:'Case Files',s:'Total cases loaded'},
+    {cls:'blue',n:recs,l:'Total Records',s:'CDR/IPDR entries'},
+    {cls:'green',n:commonResults.length,l:'Common Numbers',s:'Across selected cases'},
+    {cls:'orange',n:commonResults.filter(function(r){return r.groups>1}).length,l:'Multi-Case Hits',s:'Numbers in 2+ cases'},
+  ];
+  $('kpis').innerHTML = items.map(function(x){
+    return '<div class="k '+x.cls+' glass"><div class="n">'+x.n+'</div><div class="l">'+x.l+'</div><div class="s">'+x.s+'</div></div>';
+  }).join('');
+}
+
+// ─── Tab Navigation ───────────────────────────────────────────────────────────
+function showTab(name){
+  document.querySelectorAll('.tabs div').forEach(function(t){ t.classList.remove('act'); });
+  document.querySelectorAll('.tc').forEach(function(t){ t.classList.remove('act'); });
+  var tabEl = document.querySelector('.tabs div[data-tab="'+name+'"]');
+  if(tabEl) tabEl.classList.add('act');
+  $('t-'+name).classList.add('act');
+  document.querySelectorAll('header nav a').forEach(function(a){ a.classList.remove('act'); });
+  var navLink = document.querySelector('header nav a[onclick*="'+name+'"]');
+  if(navLink) navLink.classList.add('act');
+}
+
+// ─── Find Common Numbers ──────────────────────────────────────────────────────
+function findCommon(){
+  var selected = [];
+  ['crime1','crime2','crime3','crime4'].forEach(function(id){
+    var v = $(id).value;
+    if(v && caseFiles[v]) selected.push(v);
+  });
+  if(selected.length < 2){ alert('Select at least 2 crime numbers to compare.'); return; }
+  
+  // Get column mapping from first file
+  var firstRecs = caseFiles[selected[0]].records[0]||{};
+  var cols = Object.keys(firstRecs);
+  
+  // Find number column
+  var numCol = cols.find(function(c){ return c.match(/number|mobile|phone|mob|callee|calling|caller|called|a[\s_]*number|b[\s_]*number/gi); });
+  var imeiCol = cols.find(function(c){ return c.match(/imei|device|equipment|esn|meid/gi); });
+  var dateCol = cols.find(function(c){ return c.match(/date|time|datetime|timestamp|call_time|start_time/gi); });
+  var durCol = cols.find(function(c){ return c.match(/duration|dur|call_dur|sec/gi); });
+  var towerCol = cols.find(function(c){ return c.match(/tower|cell|site|lac|ci|bts|location/gi); });
+  var smsCol = cols.find(function(c){ return c.match(/sms|msg|text|message/gi); });
+  
+  if(!numCol){
+    // Ask user to pick number column
+    var colList = cols.map(function(c,i){ return (i+1)+'. '+c; }).join('\n');
+    var choice = prompt('Could not auto-detect phone number column.\nAvailable columns:\n'+colList+'\n\nEnter column name (or number):');
+    if(!choice) return;
+    var idx = parseInt(choice)-1;
+    numCol = (idx>=0 && idx<cols.length) ? cols[idx] : choice;
+  }
+  
+  // Collect all numbers from each case
+  var caseNumbers = {};
+  selected.forEach(function(cn){
+    caseNumbers[cn] = {};
+    caseFiles[cn].records.forEach(function(r){
+      var num = String(r[numCol]||'').trim();
+      if(num && num.length>=6){
+        if(!caseNumbers[cn][num]) caseNumbers[cn][num] = [];
+        caseNumbers[cn][num].push(r);
+      }
+    });
+  });
+  
+  // Find common numbers
+  commonResults = [];
+  var firstCN = selected[0];
+  var restCN = selected.slice(1);
+  
+  Object.keys(caseNumbers[firstCN]).forEach(function(num){
+    var inCases = [firstCN];
+    restCN.forEach(function(cn){
+      if(caseNumbers[cn][num]) inCases.push(cn);
+    });
+    if(inCases.length >= 2){
+      // Collect all records for this number
+      var allRecs = [];
+      var imeis = {};
+      inCases.forEach(function(cn){
+        caseNumbers[cn][num].forEach(function(r){
+          allRecs.push(r);
+          if(imeiCol && r[imeiCol]){
+            var im = String(r[imeiCol]).trim();
+            if(im && im.length>=8) imeis[im]=1;
+          }
+        });
+      });
+      commonResults.push({
+        number: num,
+        imei: Object.keys(imeis).join(', '),
+        cases: inCases,
+        count: inCases.length,
+        groups: inCases.filter(function(cn,i){return i>0||cn===firstCN}).length,
+        records: allRecs,
+        imeiList: Object.keys(imeis)
+      });
+    }
+  });
+  
+  // Sort by count desc
+  commonResults.sort(function(a,b){ return b.count - a.count; });
+  
+  updateKPIs();
+  renderResults();
+  showTab('results');
+}
+
+function renderResults(){
+  var f = getFilters();
+  var filtered = commonResults.filter(function(r){
+    return filterByDate(r.records, f);
+  });
+  
+  $('resultSummary').textContent = filtered.length+' common numbers found across '+
+    new Set(filtered.flatMap(function(r){return r.cases})).size+' cases';
+  
+  if(!filtered.length){
+    $('resultTable').innerHTML = '<div class="ld">No common numbers found with current filters</div>';
+    $('reportBtn').disabled = true;
+    return;
+  }
+  
+  var h = '<table><thead><tr>'+
+    '<th>#</th><th>Mobile Number</th><th>IMEI</th><th>Common Cases</th><th>Case Count</th><th>Total Records</th><th>Frequency</th></tr></thead><tbody>';
+  filtered.forEach(function(r,i){
+    h += '<tr class="cursor-pointer" ondblclick="openDetailedReport(\''+r.number.replace(/'/g,"\\'")+'\')" oncontextmenu="showCtx(event,\''+r.number.replace(/'/g,"\\'")+'\')">'+
+      '<td>'+(i+1)+'</td>'+
+      '<td><strong style="color:#a78bfa">'+r.number+'</strong></td>'+
+      '<td style="color:#60a5fa;font-size:10px">'+(r.imei||'-')+'</td>'+
+      '<td>'+r.cases.join(', ')+'</td>'+
+      '<td><span class="badge badge-purple">'+r.count+' cases</span></td>'+
+      '<td>'+r.records.length+'</td>'+
+      '<td>'+getFrequency(r.records)+'</td>'+
+      '</tr>';
+  });
+  h += '</tbody></table>';
+  $('resultTable').innerHTML = h;
+  $('reportBtn').disabled = false;
+}
+
+function getFrequency(records){
+  // Count calls per day
+  var dateCol = findDateCol(records);
+  if(!dateCol) return records.length+' total';
+  var days = {};
+  records.forEach(function(r){
+    var d = String(r[dateCol]||'').slice(0,10);
+    if(d) days[d] = (days[d]||0)+1;
+  });
+  var avg = Object.keys(days).length ? (records.length / Object.keys(days).length).toFixed(1) : records.length;
+  return records.length+' calls / '+Object.keys(days).length+' days (avg '+avg+'/day)';
+}
+
+function findDateCol(records){
+  if(!records||!records.length) return null;
+  var cols = Object.keys(records[0]);
+  return cols.find(function(c){ return c.match(/date|time|datetime|timestamp|call_time|start_time/gi); });
+}
+
+// ─── Filters ──────────────────────────────────────────────────────────────────
+function getFilters(){
+  return {
+    fromDate: $('fromDate').value,
+    toDate: $('toDate').value,
+    timeFrom: $('timeFrom').value,
+    timeTo: $('timeTo').value,
+    period: $('periodFilter').value,
+    incident: $('incidentFilter').value,
+    incidentTime: $('incidentTime').value
+  };
+}
+
+function filterByDate(records, f){
+  if(!f.fromDate && !f.toDate && !f.period && f.incident==='') return true;
+  var dateCol = findDateCol(records);
+  if(!dateCol) return true;
+  
+  // Check if any record matches
+  for(var i=0;i<records.length;i++){
+    var r = records[i];
+    var dt = new Date(r[dateCol]);
+    if(isNaN(dt.getTime())) continue;
+    
+    var ok = true;
+    if(f.fromDate && dt < new Date(f.fromDate+'T00:00:00')) ok = false;
+    if(f.toDate && dt > new Date(f.toDate+'T23:59:59')) ok = false;
+    if(f.timeFrom){
+      var t = pad(dt.getHours())+':'+pad(dt.getMinutes());
+      if(t < f.timeFrom) ok = false;
+    }
+    if(f.timeTo){
+      var t2 = pad(dt.getHours())+':'+pad(dt.getMinutes());
+      if(t2 > f.timeTo) ok = false;
+    }
+    if(f.period === 'day' && isNight(r[dateCol])) ok = false;
+    if(f.period === 'night' && !isNight(r[dateCol])) ok = false;
+    if(f.incident !== '' && f.incidentTime){
+      var incDt = new Date(f.incidentTime);
+      var diff = (dt - incDt) / (1000*60*60);
+      if(f.incident === 'before' && diff >= 0) ok = false;
+      if(f.incident === 'after' && diff <= 0) ok = false;
+      if(f.incident === 'around' && Math.abs(diff) > 1) ok = false;
+    }
+    if(ok) return true;
+  }
+  return false;
+}
+
+function applyFilters(){
+  renderResults();
+}
+
+function resetFilters(){
+  $('fromDate').value = '';
+  $('toDate').value = '';
+  $('timeFrom').value = '00:00';
+  $('timeTo').value = '23:59';
+  $('periodFilter').value = '';
+  $('incidentFilter').value = '';
+  $('incidentTime').value = '';
+  renderResults();
+}
+
+// ─── IMEI Search ──────────────────────────────────────────────────────────────
+function searchIMEI(){
+  var imeiQ = $('imeiSearch').value.trim().toLowerCase();
+  var mobQ = $('mobileSearch').value.trim().toLowerCase();
+  if(!imeiQ && !mobQ){ alert('Enter IMEI or Mobile Number to search'); return; }
+  
+  var results = [];
+  Object.keys(caseFiles).forEach(function(cn){
+    caseFiles[cn].records.forEach(function(r){
+      var match = false;
+      if(imeiQ){
+        var imeiCol = Object.keys(r).find(function(c){ return c.match(/imei|device|equipment|esn/gi); });
+        if(imeiCol && String(r[imeiCol]).toLowerCase().includes(imeiQ)) match = true;
+      }
+      if(mobQ){
+        var numCol = Object.keys(r).find(function(c){ return c.match(/number|mobile|phone|mob|callee|calling|caller|called/gi); });
+        if(numCol && String(r[numCol]).toLowerCase().includes(mobQ)) match = true;
+      }
+      if(match) results.push({ crime: cn, record: r });
+    });
+  });
+  
+  if(!results.length){
+    $('imeiTable').innerHTML = '<div class="ld">No matches found</div>';
+    return;
+  }
+  
+  var numCol = Object.keys(results[0].record).find(function(c){ return c.match(/number|mobile|phone|mob|callee|calling|caller|called/gi); });
+  var imeiCol = Object.keys(results[0].record).find(function(c){ return c.match(/imei|device|equipment|esn/gi); });
+  var dateCol = Object.keys(results[0].record).find(function(c){ return c.match(/date|time|datetime|timestamp|call_time|start_time/gi); });
+  
+  var h = '<table><thead><tr><th>#</th><th>Crime No</th><th>'+(numCol||'Number')+'</th>'+
+    (imeiCol?'<th>IMEI</th>':'')+'<th>'+'Date'+'</th><th>SIM Usage</th></tr></thead><tbody>';
+  results.forEach(function(r,i){
+    var rec = r.record;
+    h += '<tr>'+
+      '<td>'+(i+1)+'</td>'+
+      '<td><span class="badge badge-purple">'+r.crime+'</span></td>'+
+      '<td><strong>'+(numCol?rec[numCol]:'-')+'</strong></td>'+
+      (imeiCol?'<td style="color:#60a5fa;font-size:10px">'+rec[imeiCol]+'</td>':'')+
+      '<td>'+(dateCol?fmtDate(rec[dateCol]):'-')+'</td>'+
+      '<td>'+getSIMInfo(rec)+'</td>'+
+      '</tr>';
+  });
+  h += '</tbody></table>';
+  $('imeiTable').innerHTML = h;
+}
+
+function getSIMInfo(rec){
+  var imsiCol = Object.keys(rec).find(function(c){ return c.match(/imsi|sim|subscriber/gi); });
+  var opCol = Object.keys(rec).find(function(c){ return c.match(/operator|op|network|carrier/gi); });
+  var parts = [];
+  if(imsiCol && rec[imsiCol]) parts.push('IMSI: '+rec[imsiCol]);
+  if(opCol && rec[opCol]) parts.push(rec[opCol]);
+  return parts.join(', ') || '-';
+}
+
+// ─── Right Click Context Menu ────────────────────────────────────────────────
+function showCtx(e, number){
+  e.preventDefault();
+  currentCtxNum = number;
+  var m = $('ctxMenu');
+  m.style.display = 'block';
+  m.style.left = Math.min(e.clientX, window.innerWidth-220)+'px';
+  m.style.top = Math.min(e.clientY, window.innerHeight-300)+'px';
+}
+document.addEventListener('click', function(e){
+  if(!e.target.closest('.ctx-menu')) $('ctxMenu').style.display='none';
+});
+
+function ctxAction(action){
+  $('ctxMenu').style.display='none';
+  var num = currentCtxNum;
+  if(!num) return;
+  switch(action){
+    case 'report': openDetailedReport(num); break;
+    case 'calls': openCallDetails(num); break;
+    case 'suspect': openSuspectModal(num); break;
+    case 'cases': openCommonCases(num); break;
+    case 'copyNum': copyToClipboard(num,'Number copied'); break;
+    case 'copyIMEI': copyIMEI(num); break;
+    case 'copyAll': copyAllDetails(num); break;
+  }
+}
+
+function copyToClipboard(text, msg){
+  navigator.clipboard.writeText(text).then(function(){
+    showToast(msg||'Copied!');
+  }).catch(function(){
+    // Fallback
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast(msg||'Copied!');
+  });
+}
+
+function copyIMEI(num){
+  var r = commonResults.find(function(x){return x.number===num});
+  if(r && r.imei) copyToClipboard(r.imei, 'IMEI copied');
+  else showToast('No IMEI found');
+}
+
+function copyAllDetails(num){
+  var r = commonResults.find(function(x){return x.number===num});
+  if(!r){showToast('Not found'); return;}
+  var text = 'Number: '+r.number+'\nIMEI: '+(r.imei||'-')+'\nCases: '+r.cases.join(', ')+'\nTotal Records: '+r.records.length+'\nFrequency: '+getFrequency(r.records);
+  copyToClipboard(text, 'Details copied');
+}
+
+// ─── Toast Notification ───────────────────────────────────────────────────────
+function showToast(msg){
+  var t = document.createElement('div');
+  t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1a1a35;color:#e2e2f0;padding:10px 20px;border-radius:8px;font-size:12px;z-index:2000;border:1px solid rgba(255,255,255,0.06);box-shadow:0 4px 20px rgba(0,0,0,0.4);animation:fadeIn .2s';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(function(){ t.style.opacity='0'; t.style.transition='opacity .3s'; setTimeout(function(){t.remove()},300); },2000);
+}
+
+// ─── Detailed Report ──────────────────────────────────────────────────────────
+function openDetailedReport(num){
+  currentCtxNum = num;
+  var r = commonResults.find(function(x){return x.number===num});
+  if(!r){ showToast('Number data not found'); return; }
+  
+  // Get all unique columns
+  var allCols = {};
+  r.records.forEach(function(rec){
+    Object.keys(rec).forEach(function(k){ allCols[k]=1; });
+  });
+  var cols = Object.keys(allCols);
+  var dateCol = findDateCol(r.records);
+  var numCol = cols.find(function(c){ return c.match(/number|mobile|phone|mob|callee|calling|caller|called|a[\s_]*number|b[\s_]*number/gi); });
+  var imeiCol = cols.find(function(c){ return c.match(/imei|device|equipment|esn/gi); });
+  var durCol = cols.find(function(c){ return c.match(/duration|dur|call_dur|sec/gi); });
+  var towerCol = cols.find(function(c){ return c.match(/tower|cell|site|lac|ci|bts|location/gi); });
+  var opCol = cols.find(function(c){ return c.match(/operator|op|network|carrier/gi); });
+  var smsCol = cols.find(function(c){ return c.match(/sms|msg|text|message/gi); });
+  
+  // Count communications
+  var connectedNums = {};
+  r.records.forEach(function(rec){
+    if(numCol){
+      var cn = String(rec[numCol]).trim();
+      if(cn) connectedNums[cn] = (connectedNums[cn]||0)+1;
+    }
+    // Also check other number columns
+    Object.keys(rec).forEach(function(k){
+      if(k !== numCol && (k.match(/number|phone|mob|called|calling|connected/gi) && rec[k] && rec[k].trim())){
+        var cn2 = rec[k].trim();
+        if(cn2.length>=6) connectedNums[cn2] = (connectedNums[cn2]||0)+1;
+      }
+    });
+  });
+  
+  var sortedNums = Object.entries(connectedNums).sort(function(a,b){return b[1]-a[1]}).slice(0,20);
+  
+  // IMEI analysis
+  var imeiUsage = {};
+  r.records.forEach(function(rec){
+    if(imeiCol && rec[imeiCol]){
+      var im = String(rec[imeiCol]).trim();
+      if(im && im.length>=8){
+        if(!imeiUsage[im]) imeiUsage[im] = {count:0,sims:{},records:[]};
+        imeiUsage[im].count++;
+        var numV = numCol ? rec[numCol] : '-';
+        imeiUsage[im].records.push(rec);
+      }
+    }
+  });
+  
+  // Timeline
+  var timeline = {};
+  r.records.forEach(function(rec){
+    if(dateCol && rec[dateCol]){
+      var d = String(rec[dateCol]).slice(0,10);
+      if(d) timeline[d] = (timeline[d]||0)+1;
+    }
+  });
+  var timelineSorted = Object.entries(timeline).sort(function(a,b){return a[0].localeCompare(b[0])});
+  
+  // Night communications
+  var nightCalls = r.records.filter(function(rec){ return dateCol && rec[dateCol] && isNight(rec[dateCol]); });
+  
+  $('reportTitle').textContent = 'Detailed Report: '+num;
+  
+  var html = '';
+  
+  // A. Basic Details
+  html += '<div class="rsec"><h3>📋 A. Basic Details</h3><div class="info-grid">'+
+    '<div class="ig"><div class="il">Mobile Number</div><div class="iv" style="color:#a78bfa">'+num+'</div></div>'+
+    '<div class="ig"><div class="il">Operator</div><div class="iv">'+(opCol?getMostCommon(r.records,opCol):'-')+'</div></div>'+
+    '<div class="ig"><div class="il">Circle/State</div><div class="iv">'+(getCircleInfo(r.records,cols))+'</div></div>'+
+    '<div class="ig"><div class="il">Total Records</div><div class="iv">'+r.records.length+'</div></div>'+
+    '</div></div>';
+  
+  // B. Common Analysis Summary
+  html += '<div class="rsec"><h3>📊 B. Common Analysis Summary</h3><div class="info-grid">'+
+    '<div class="ig"><div class="il">Total Common Cases</div><div class="iv" style="color:#fbbf24">'+r.count+'</div></div>'+
+    '<div class="ig"><div class="il">Total CDR Matches</div><div class="iv" style="color:#34d399">'+r.records.length+'</div></div>'+
+    '<div class="ig"><div class="il">Common Groups</div><div class="iv" style="color:#60a5fa">'+r.groups+'</div></div>'+
+    '<div class="ig"><div class="il">Connected Numbers</div><div class="iv">'+Object.keys(connectedNums).length+'</div></div>'+
+    '</div></div>';
+  
+  // C. Case Linkage Table
+  html += '<div class="rsec"><h3>🔗 C. Case Linkage Table</h3><div style="overflow-x:auto">'+
+    '<table><thead><tr><th>Crime No</th><th>Police Station</th><th>Date Range</th><th>Count</th><th>Operator</th></tr></thead><tbody>';
+  r.cases.forEach(function(cn){
+    var caseRecs = caseFiles[cn] ? caseFiles[cn].records.filter(function(rec){
+      if(numCol) return String(rec[numCol]).trim() === num;
+      return false;
+    }) : [];
+    var dates = caseRecs.map(function(rec){ return dateCol && rec[dateCol] ? rec[dateCol] : ''; }).filter(Boolean).sort();
+    html += '<tr><td><span class="badge badge-purple">'+cn+'</span></td><td style="color:#888">-</td><td>'+
+      (dates.length ? fmtDate(dates[0])+' – '+fmtDate(dates[dates.length-1]) : '-')+
+      '</td><td>'+caseRecs.length+'</td><td>'+(opCol?getMostCommon(caseRecs,opCol):'-')+'</td></tr>';
+  });
+  html += '</tbody></table></div></div>';
+  
+  // D. Communication Analysis
+  html += '<div class="rsec"><h3>📞 D. Communication Analysis</h3>';
+  if(sortedNums.length){
+    html += '<div style="font-size:10px;color:#888;margin-bottom:6px">Most contacted numbers:</div>';
+    html += '<table><thead><tr><th>#</th><th>Number</th><th>Contact Count</th></tr></thead><tbody>';
+    sortedNums.slice(0,10).forEach(function(n,i){
+      html += '<tr><td>'+(i+1)+'</td><td style="color:#a78bfa">'+n[0]+'</td><td>'+n[1]+'</td></tr>';
+    });
+    html += '</tbody></table>';
+  }
+  if(nightCalls.length){
+    html += '<div style="margin-top:8px;font-size:10px"><span class="badge badge-red">'+nightCalls.length+' late-night communications</span></div>';
+  }
+  if(durCol){
+    var durations = r.records.map(function(rec){ return parseFloat(rec[durCol])||0; });
+    var avgDur = durations.length ? (durations.reduce(function(a,b){return a+b},0)/durations.length).toFixed(0) : 0;
+    var maxDur = Math.max.apply(Math,durations);
+    html += '<div style="margin-top:8px;font-size:10px">Avg Duration: <strong>'+avgDur+'s</strong> | Max: <strong>'+maxDur+'s</strong></div>';
+  }
+  html += '</div>';
+  
+  // E. IMEI Analysis
+  html += '<div class="rsec"><h3>📱 E. IMEI Analysis</h3>';
+  var imeiEntries = Object.entries(imeiUsage);
+  if(imeiEntries.length){
+    html += '<div class="imei-bar">';
+    imeiEntries.forEach(function(entry){
+      html += '<span class="imei-tag">'+entry[0]+' <span class="sim">('+entry[1].count+'x)</span></span>';
+    });
+    html += '</div>';
+    html += '<div style="font-size:10px;color:#888;margin-top:6px">'+imeiEntries.length+' IMEI'+(imeiEntries.length>1?'s':'')+' used | '+(imeiEntries.length>1?'Multiple SIM usage detected':'Single device')+'</div>';
+  } else {
+    html += '<div style="color:#555;font-size:11px">No IMEI data available</div>';
+  }
+  html += '</div>';
+  
+  // G. Timeline Report
+  html += '<div class="rsec"><h3>📅 G. Timeline Report</h3>';
+  if(timelineSorted.length){
+    var maxTL = Math.max.apply(Math,timelineSorted.map(function(t){return t[1]}));
+    timelineSorted.forEach(function(t){
+      var pct = (t[1]/maxTL*100).toFixed(0);
+      var isIncident = $('incidentTime').value && Math.abs(new Date(t[0]+'T00:00:00')-new Date($('incidentTime').value))/(1000*60*60*24) <= 1;
+      html += '<div class="timeline-item'+(isIncident?'":"'':'"')+'>'+
+        '<span class="td'+(isIncident?' thigh':'')+'">'+fmtDate(t[0])+'</span>'+
+        '<div style="flex:1;display:flex;align-items:center;gap:6px">'+
+        '<div style="height:6px;width:'+pct+'%;background:linear-gradient(90deg,#a78bfa,#7c3aed);border-radius:3px;min-width:2px;max-width:300px"></div>'+
+        '<span style="color:#888;font-size:10px">'+t[1]+' calls</span>'+
+        (isIncident?'<span class="badge badge-red">Incident</span>':'')+
+        '</div></div>';
+    });
+  } else {
+    html += '<div style="color:#555;font-size:11px">No timeline data</div>';
+  }
+  html += '</div>';
+  
+  // J. Attachments
+  html += '<div class="rsec"><h3>📎 J. Export Options</h3>'+
+    '<div class="toolbar">'+
+    '<button class="btn" onclick="exportReportPDF()">📄 Export PDF</button>'+
+    '<button class="btn btn-green" onclick="exportReportExcel()">📊 Export Excel</button>'+
+    '</div></div>';
+  
+  $('reportBody').innerHTML = html;
+  $('reportModal').classList.add('act');
+}
+
+function getMostCommon(records, col){
+  var counts = {};
+  records.forEach(function(r){
+    var v = String(r[col]||'').trim();
+    if(v) counts[v] = (counts[v]||0)+1;
+  });
+  var sorted = Object.entries(counts).sort(function(a,b){return b[1]-a[1]});
+  return sorted.length ? sorted[0][0] : '-';
+}
+
+function getCircleInfo(records, cols){
+  var circleCol = cols.find(function(c){ return c.match(/circle|state|zone|region|division/gi); });
+  if(circleCol) return getMostCommon(records, circleCol);
+  return '-';
+}
+
+// ─── Call Details ─────────────────────────────────────────────────────────────
+function openCallDetails(num){
+  currentCtxNum = num;
+  var r = commonResults.find(function(x){return x.number===num});
+  if(!r){ showToast('Not found'); return; }
+  
+  var cols = Object.keys(r.records[0]||{});
+  var dateCol = findDateCol(r.records);
+  var numCol = cols.find(function(c){ return c.match(/number|mobile|phone|mob|callee|calling|caller|called|a[\s_]*number|b[\s_]*number/gi); });
+  var imeiCol = cols.find(function(c){ return c.match(/imei|device|equipment|esn/gi); });
+  var durCol = cols.find(function(c){ return c.match(/duration|dur|call_dur|sec/gi); });
+  var towerCol = cols.find(function(c){ return c.match(/tower|cell|site|lac|ci|bts|location/gi); });
+  var smsCol = cols.find(function(c){ return c.match(/sms|msg|text|message/gi); });
+  var dataCol = cols.find(function(c){ return c.match(/data|bytes|kb|mb|internet|gprs|3g|4g/gi); });
+  var typeCol = cols.find(function(c){ return c.match(/type|direction|call_type|io|incoming|outgoing|missed/gi); });
+  
+  $('callsTitle').textContent = 'Call Details: '+num+' ('+r.records.length+' records)';
+  
+  var tabs = ['All','Incoming','Outgoing','Missed','SMS','Internet'];
+  var html = '<div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap">';
+  tabs.forEach(function(t,i){
+    html += '<button class="btn btn-small '+(i===0?'':'btn-ghost')+'" onclick="filterCalls(\''+t+'\',this)">'+t+'</button>';
+  });
+  html += '</div>';
+  html += '<div id="callsTableWrap"><table><thead><tr>'+
+    '<th>#</th><th>Date/Time</th><th>Type</th><th>Connected No</th><th>Duration</th><th>IMEI</th><th>Tower</th><th>SMS/Data</th></tr></thead><tbody>';
+  r.records.forEach(function(rec,i){
+    var type = typeCol ? String(rec[typeCol]).trim().toLowerCase() : 'unknown';
+    var typeLabel = type.match(/in|incoming|inward|inc/)?'Incoming':type.match(/out|outgoing|outward|dial/)?'Outgoing':type.match(/miss|unans/)?'Missed':type.match(/sms|msg/)?'SMS':type.match(/data|internet|gprs/)?'Internet':'-';
+    var connected = '';
+    Object.keys(rec).forEach(function(k){
+      if(k !== numCol && (k.match(/number|phone|mob|called|calling|connected/gi) || k===typeCol) && rec[k] && rec[k].trim()){
+        if(k!==typeCol) connected += (connected?' / ':'')+rec[k].trim().slice(0,15);
+      }
+    });
+    html += '<tr onclick="showSingleCallDetails('+i+')" style="cursor:pointer"'+
+      ' ondblclick="openDetailedReport(\''+num.replace(/'/g,"\\'")+'\')">'+
+      '<td>'+(i+1)+'</td>'+
+      '<td style="font-size:10px">'+(dateCol?fmtDateTime(rec[dateCol]):'-')+'</td>'+
+      '<td><span class="badge '+(typeLabel==='Incoming'?'badge-green':typeLabel==='Outgoing'?'badge-blue':typeLabel==='Missed'?'badge-red':'badge-yellow')+'">'+typeLabel+'</span></td>'+
+      '<td style="color:#a78bfa">'+(connected||'-')+'</td>'+
+      '<td>'+(durCol?rec[durCol]+'s':'-')+'</td>'+
+      '<td style="font-size:10px;color:#60a5fa">'+(imeiCol&&rec[imeiCol]?rec[imeiCol]:'-')+'</td>'+
+      '<td style="font-size:10px;color:#888">'+(towerCol?rec[towerCol]:'-')+'</td>'+
+      '<td>'+(smsCol&&rec[smsCol]?'📨':dataCol&&rec[dataCol]?'🌐':'')+'</td>'+
+      '</tr>';
+  });
+  html += '</tbody></table></div>';
+  $('callsBody').innerHTML = html;
+  $('callsModal').classList.add('act');
+}
+
+function filterCalls(type, btn){
+  document.querySelectorAll('#callsBody .btn').forEach(function(b){ b.classList.add('btn-ghost'); b.classList.remove('btn'); });
+  btn.classList.remove('btn-ghost');
+  btn.classList.add('btn');
+  
+  var r = commonResults.find(function(x){return x.number===currentCtxNum});
+  if(!r) return;
+  var cols = Object.keys(r.records[0]||{});
+  var typeCol = cols.find(function(c){ return c.match(/type|direction|call_type|io|incoming|outgoing|missed/gi); });
+  
+  var filtered = type==='All' ? r.records : r.records.filter(function(rec){
+    var t = typeCol ? String(rec[typeCol]).toLowerCase() : '';
+    if(type==='Incoming') return t.match(/in|incoming|inward|inc/);
+    if(type==='Outgoing') return t.match(/out|outgoing|outward|dial/);
+    if(type==='Missed') return t.match(/miss|unans/);
+    if(type==='SMS') return t.match(/sms|msg/);
+    if(type==='Internet') return t.match(/data|internet|gprs/);
+    return true;
+  });
+  
+  var dateCol = findDateCol(r.records);
+  var imeiCol = cols.find(function(c){ return c.match(/imei|device|equipment|esn/gi); });
+  var durCol = cols.find(function(c){ return c.match(/duration|dur|call_dur|sec/gi); });
+  var towerCol = cols.find(function(c){ return c.match(/tower|cell|site|lac|ci|bts|location/gi); });
+  var smsCol = cols.find(function(c){ return c.match(/sms|msg|text|message/gi); });
+  var dataCol = cols.find(function(c){ return c.match(/data|bytes|kb|mb|internet|gprs|3g|4g/gi); });
+  var numCol = cols.find(function(c){ return c.match(/number|mobile|phone|mob|callee|calling|caller|called/gi); });
+  
+  var html = '<table><thead><tr>'+
+    '<th>#</th><th>Date/Time</th><th>Type</th><th>Connected No</th><th>Duration</th><th>IMEI</th><th>Tower</th><th>SMS/Data</th></tr></thead><tbody>';
+  filtered.forEach(function(rec,i){
+    var type = typeCol ? String(rec[typeCol]).trim().toLowerCase() : 'unknown';
+    var typeLabel = type.match(/in|incoming|inward|inc/)?'Incoming':type.match(/out|outgoing|outward|dial/)?'Outgoing':type.match(/miss|unans/)?'Missed':type.match(/sms|msg/)?'SMS':type.match(/data|internet|gprs/)?'Internet':'-';
+    var connected = '';
+    Object.keys(rec).forEach(function(k){
+      if(k !== numCol && (k.match(/number|phone|mob|called|calling|connected/gi) || k===typeCol) && rec[k] && rec[k].trim()){
+        if(k!==typeCol) connected += (connected?' / ':'')+rec[k].trim().slice(0,15);
+      }
+    });
+    html += '<tr>'+
+      '<td>'+(i+1)+'</td><td style="font-size:10px">'+(dateCol?fmtDateTime(rec[dateCol]):'-')+'</td>'+
+      '<td>'+typeLabel+'</td><td style="color:#a78bfa">'+(connected||'-')+'</td>'+
+      '<td>'+(durCol?rec[durCol]+'s':'-')+'</td><td style="font-size:10px;color:#60a5fa">'+(imeiCol&&rec[imeiCol]?rec[imeiCol]:'-')+'</td>'+
+      '<td style="font-size:10px;color:#888">'+(towerCol?rec[towerCol]:'-')+'</td>'+
+      '<td>'+(smsCol&&rec[smsCol]?'📨':dataCol&&rec[dataCol]?'🌐':'')+'</td></tr>';
+  });
+  html += '</tbody></table>';
+  $('callsTableWrap').innerHTML = html;
+}
+
+// ─── Suspect Group ────────────────────────────────────────────────────────────
+function openSuspectModal(num){
+  // Get existing suspect groups from localStorage
+  var groups = JSON.parse(localStorage.getItem('suspectGroups')||'[]');
+  currentCtxNum = num;
+  
+  var html = '<div style="margin-bottom:12px"><strong style="color:#a78bfa">'+num+'</strong></div>';
+  html += '<div style="font-size:10px;color:#888;margin-bottom:10px">Add to existing suspect group or create new:</div>';
+  html += '<div style="display:flex;gap:6px;margin-bottom:12px">';
+  html += '<input id="newGroupName" placeholder="New group name..." style="flex:1;padding:7px 10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.06);border-radius:6px;color:#e2e2f0;font-size:12px;outline:none">';
+  html += '<button class="btn btn-small" onclick="createGroup()">Create</button></div>';
+  
+  if(groups.length){
+    html += '<div style="font-size:10px;color:#888;margin-bottom:6px">Existing groups:</div>';
+    groups.forEach(function(g,i){
+      var inGroup = g.numbers&&g.numbers.includes(num);
+      html += '<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:rgba(255,255,255,0.02);border-radius:6px;margin-bottom:4px;border:1px solid rgba(255,255,255,0.03)">'+
+        '<span style="font-size:12px">'+g.name+' <span style="color:#555;font-size:10px">('+(g.numbers?g.numbers.length:0)+' numbers)</span></span>'+
+        '<button class="btn btn-small '+(inGroup?'btn-danger':'btn-green')+'" onclick="toggleGroup('+i+')">'+
+        (inGroup?'Remove':'Add')+'</button></div>';
+    });
+  }
+  
+  $('suspectBody').innerHTML = html;
+  $('suspectModal').classList.add('act');
+}
+
+function createGroup(){
+  var name = $('newGroupName').value.trim();
+  if(!name){ showToast('Enter a group name'); return; }
+  var groups = JSON.parse(localStorage.getItem('suspectGroups')||'[]');
+  var existing = groups.find(function(g){ return g.name.toLowerCase()===name.toLowerCase(); });
+  if(existing){
+    if(!existing.numbers) existing.numbers=[];
+    if(!existing.numbers.includes(currentCtxNum)){
+      existing.numbers.push(currentCtxNum);
+      showToast('Added to existing group "'+name+'"');
+    } else {
+      showToast('Already in group');
+    }
+  } else {
+    groups.push({ name: name, numbers: [currentCtxNum], created: new Date().toISOString() });
+    showToast('Created group "'+name+'"');
+  }
+  localStorage.setItem('suspectGroups', JSON.stringify(groups));
+  openSuspectModal(currentCtxNum);
+}
+
+function toggleGroup(idx){
+  var groups = JSON.parse(localStorage.getItem('suspectGroups')||'[]');
+  if(!groups[idx]) return;
+  if(!groups[idx].numbers) groups[idx].numbers=[];
+  var pos = groups[idx].numbers.indexOf(currentCtxNum);
+  if(pos>=0){
+    groups[idx].numbers.splice(pos,1);
+    showToast('Removed from group');
+  } else {
+    groups[idx].numbers.push(currentCtxNum);
+    showToast('Added to group "'+groups[idx].name+'"');
+  }
+  localStorage.setItem('suspectGroups', JSON.stringify(groups));
+  openSuspectModal(currentCtxNum);
+}
+
+// ─── Common Cases View ────────────────────────────────────────────────────────
+function openCommonCases(num){
+  currentCtxNum = num;
+  var r = commonResults.find(function(x){return x.number===num});
+  if(!r){ showToast('Not found'); return; }
+  
+  var dateCol = findDateCol(r.records);
+  var cols = Object.keys(r.records[0]||{});
+  var numCol = cols.find(function(c){ return c.match(/number|mobile|phone|mob/gi); });
+  var opCol = cols.find(function(c){ return c.match(/operator|op|network|carrier/gi); });
+  
+  var html = '<div style="margin-bottom:10px"><strong style="color:#a78bfa;font-size:14px">'+num+'</strong> <span class="badge badge-purple">'+r.cases.length+' cases</span></div>';
+  html += '<table><thead><tr><th>Case</th><th>Date Range</th><th>Records</th><th>Operator</th><th>Status</th></tr></thead><tbody>';
+  r.cases.forEach(function(cn){
+    var caseRecs = caseFiles[cn] ? caseFiles[cn].records.filter(function(rec){
+      if(numCol) return String(rec[numCol]).trim() === num;
+      return false;
+    }) : [];
+    var dates = caseRecs.map(function(rec){ return dateCol && rec[dateCol] ? rec[dateCol] : ''; }).filter(Boolean).sort();
+    html += '<tr><td><span class="badge badge-purple">'+cn+'</span></td>'+
+      '<td>'+(dates.length ? fmtDate(dates[0])+' – '+fmtDate(dates[dates.length-1]) : '-')+'</td>'+
+      '<td>'+caseRecs.length+'</td>'+
+      '<td>'+(opCol?getMostCommon(caseRecs,opCol):'-')+'</td>'+
+      '<td><span class="badge badge-green">Linked</span></td></tr>';
+  });
+  html += '</tbody></table>';
+  html += '<div class="insights-box" style="margin-top:12px"><h4>Case Linkage Analysis</h4>'+
+    '<ul><li>Number appears in <strong>'+r.cases.length+'</strong> different cases</li>'+
+    '<li>Total <strong>'+r.records.length+'</strong> CDR entries across all cases</li>'+
+    '<li>Potential suspect linkage across multiple investigations</li></ul></div>';
+  
+  $('casesBody').innerHTML = html;
+  $('casesModal').classList.add('act');
+}
+
+// ─── Modal Utilities ──────────────────────────────────────────────────────────
+function closeModal(id){
+  $(id).classList.remove('act');
+}
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(function(el){
+  el.addEventListener('click', function(e){
+    if(e.target === el) el.classList.remove('act');
+  });
+});
+
+// ─── Export Functions ──────────────────────────────────────────────────────────
+function exportPDF(){
+  var btn = event.target;
+  btn.disabled = true;
+  btn.textContent = 'Generating PDF...';
+  
+  var content = $('resultTable').cloneNode(true);
+  var wrap = document.createElement('div');
+  wrap.style.cssText = 'padding:20px;background:#fff;color:#111;font-family:Inter,sans-serif';
+  wrap.innerHTML = '<h2 style="margin-bottom:10px">Common Number Analysis Report</h2>'+
+    '<p style="color:#666;font-size:12px;margin-bottom:16px">Generated: '+new Date().toLocaleString()+'</p>';
+  wrap.appendChild(content);
+  
+  html2canvas(wrap).then(function(canvas){
+    var imgData = canvas.toDataURL('image/png');
+    var pdf = new jspdf.jsPDF('l', 'mm', 'a4');
+    var imgW = 280;
+    var imgH = (canvas.height / canvas.width) * imgW;
+    pdf.addImage(imgData, 'PNG', 10, 10, imgW, imgH);
+    pdf.save('common_number_report_'+new Date().toISOString().slice(0,10)+'.pdf');
+    btn.disabled = false;
+    btn.textContent = 'PDF Export';
+  }).catch(function(e){
+    alert('PDF generation failed: '+e.message);
+    btn.disabled = false;
+    btn.textContent = 'PDF Export';
+  });
+}
+
+function exportExcel(){
+  if(!commonResults.length){ alert('No data to export'); return; }
+  var data = commonResults.map(function(r,i){
+    return {
+      'Sl No': i+1,
+      'Mobile Number': r.number,
+      'IMEI': r.imei||'-',
+      'Common Cases': r.cases.join(', '),
+      'Case Count': r.count,
+      'Total Records': r.records.length,
+      'Frequency': getFrequency(r.records)
+    };
+  });
+  var ws = XLSX.utils.json_to_sheet(data);
+  var wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'CommonNumbers');
+  XLSX.writeFile(wb, 'common_numbers_'+new Date().toISOString().slice(0,10)+'.xlsx');
+}
+
+function exportReportPDF(){
+  var btn = event.target;
+  btn.disabled = true;
+  btn.textContent = 'Generating...';
+  
+  var content = $('reportBody').cloneNode(true);
+  var wrap = document.createElement('div');
+  wrap.style.cssText = 'padding:20px;background:#fff;color:#111;font-family:Inter,sans-serif';
+  wrap.innerHTML = '<h2 style="margin-bottom:10px">'+$('reportTitle').textContent+'</h2>'+
+    '<p style="color:#666;font-size:12px;margin-bottom:16px">Generated: '+new Date().toLocaleString()+'</p>';
+  wrap.appendChild(content);
+  document.body.appendChild(wrap);
+  
+  html2canvas(wrap, {scale:2}).then(function(canvas){
+    var imgData = canvas.toDataURL('image/png');
+    var pdf = new jspdf.jsPDF('p', 'mm', 'a4');
+    var imgW = 190;
+    var imgH = (canvas.height / canvas.width) * imgW;
+    pdf.addImage(imgData, 'PNG', 10, 10, imgW, imgH);
+    if(imgH > 277){
+      // Multi-page
+      var remaining = imgH;
+      var pos = 0;
+      while(remaining > 0){
+        if(pos > 0) pdf.addPage();
+        var h = Math.min(remaining, 277);
+        pdf.addImage(imgData, 'PNG', 10, 10-pos, imgW, imgH, null, null, pos/imgH*imgH);
+        remaining -= 277;
+        pos += 277;
+      }
+    }
+    pdf.save(($('reportTitle').textContent||'report').replace(/[^a-zA-Z0-9]/g,'_')+'.pdf');
+    wrap.remove();
+    btn.disabled = false;
+    btn.textContent = 'Export PDF';
+  }).catch(function(e){
+    wrap.remove();
+    alert('PDF failed: '+e.message);
+    btn.disabled = false;
+    btn.textContent = 'Export PDF';
+  });
+}
+
+function exportReportExcel(){
+  var num = currentCtxNum;
+  var r = commonResults.find(function(x){return x.number===num});
+  if(!r){ alert('No data'); return; }
+  var data = r.records.map(function(rec,i){
+    var row = { 'Sl No': i+1 };
+    Object.keys(rec).forEach(function(k){ row[k] = rec[k]; });
+    return row;
+  });
+  var ws = XLSX.utils.json_to_sheet(data);
+  var wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, num);
+  XLSX.writeFile(wb, 'report_'+num+'_'+new Date().toISOString().slice(0,10)+'.xlsx');
+}
+
+// ─── Keyboard shortcuts ───────────────────────────────────────────────────────
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape'){
+    document.querySelectorAll('.modal-overlay.act').forEach(function(el){ el.classList.remove('act'); });
+    $('ctxMenu').style.display = 'none';
+  }
+  if(e.ctrlKey && e.key === 'f'){
+    e.preventDefault();
+    showTab('search');
+    $('fromDate').focus();
+  }
+  if(e.ctrlKey && e.key === 'e'){
+    e.preventDefault();
+    exportExcel();
+  }
+});
+</script>
+</body>
+</html>

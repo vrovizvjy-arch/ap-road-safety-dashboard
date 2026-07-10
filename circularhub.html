@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CircularHub — Memo & Circular Manager</title>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:system-ui,-apple-system,sans-serif;background:#F8FAFC}
+#root{display:flex;min-height:100vh}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useRef, useCallback, useEffect } = React;
+
+const DEPARTMENTS = ["Finance","HR","Operations","IT","Legal","Admin","Procurement","Marketing","Compliance","Management"];
+
+// ─── Sample Users ─────────────────────────────────────────────────────────────
+const SAMPLE_USERS = [
+  { id:"vishnu",     username:"vishnu",     password:"admin123",  name:"Vishnu",     role:"Admin",       dept:"IT" },
+  { id:"sudarshan",  username:"sudarshan",  password:"sud123",    name:"Sudarshan",  role:"Supervisor",  dept:"Operations" },
+  { id:"aditya",     username:"aditya",     password:"adt123",    name:"Aditya",     role:"Manager",     dept:"Finance" },
+  { id:"anoj",       username:"anoj",       password:"anoj123",   name:"Anoj",       role:"Officer",     dept:"HR" },
+  { id:"a1",         username:"a1",         password:"a1pass",    name:"A1",         role:"Analyst",     dept:"Marketing" },
+  { id:"a2",         username:"a2",         password:"a2pass",    name:"A2",         role:"Analyst",     dept:"Compliance" },
+  { id:"a3",         username:"a3",         password:"a3pass",    name:"A3",         role:"Analyst",     dept:"Admin" },
+  { id:"a4",         username:"a4",         password:"a4pass",    name:"A4",         role:"Analyst",     dept:"Legal" },
+];
+
+// ─── Login Page ───────────────────────────────────────────────────────────────
+function LoginPage({ onLogin, error }) {
+  const [user, setUser] = useState("");
+  const [pass, setPass] = useState("");
+  const handleSubmit = (e) => { e.preventDefault(); onLogin(user, pass); };
+  return (
+    <div style={{ minHeight:"100vh", display:"flex", background:"#0F172A", fontFamily:"system-ui,-apple-system,sans-serif" }}>
+      <div style={{ flex:1, display:"flex", flexDirection:"column", justifyContent:"center", alignItems:"center", padding:40 }}>
+        <div style={{ marginBottom:40, textAlign:"center" }}>
+          <div style={{ fontSize:48, fontWeight:700, color:"#F1F5F9", letterSpacing:-1, marginBottom:8 }}>CircularHub</div>
+          <div style={{ fontSize:15, color:"#64748B" }}>Memo & Circular Management System</div>
+        </div>
+        <form onSubmit={handleSubmit} style={{ width:360, background:"#1E293B", borderRadius:16, padding:"32px 28px" }}>
+          <div style={{ fontSize:18, fontWeight:600, color:"#F1F5F9", marginBottom:6 }}>Sign In</div>
+          <div style={{ fontSize:12, color:"#64748B", marginBottom:24 }}>Use sample credentials to continue</div>
+          {error && <div style={{ background:"#451A1A", color:"#FCA5A5", fontSize:12, padding:"8px 12px", borderRadius:8, marginBottom:16 }}>{error}</div>}
+          <label style={{ fontSize:11, color:"#94A3B8", display:"block", marginBottom:4 }}>Username</label>
+          <input value={user} onChange={e=>setUser(e.target.value)} style={{ width:"100%", padding:"10px 12px", background:"#0F172A", border:"1px solid #334155", borderRadius:8, fontSize:13, color:"#F1F5F9", outline:"none", marginBottom:16, boxSizing:"border-box" }} placeholder="e.g. admin" />
+          <label style={{ fontSize:11, color:"#94A3B8", display:"block", marginBottom:4 }}>Password</label>
+          <input type="password" value={pass} onChange={e=>setPass(e.target.value)} style={{ width:"100%", padding:"10px 12px", background:"#0F172A", border:"1px solid #334155", borderRadius:8, fontSize:13, color:"#F1F5F9", outline:"none", marginBottom:24, boxSizing:"border-box" }} placeholder="••••••" />
+          <button type="submit" style={{ width:"100%", padding:"11px 0", background:"#6366F1", color:"#fff", border:"none", borderRadius:8, fontSize:14, fontWeight:600, cursor:"pointer" }}>Sign In</button>
+          <div style={{ marginTop:20 }}>
+            <div style={{ fontSize:11, color:"#475569", marginBottom:8 }}>Sample credentials:</div>
+            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"4px 16px", fontSize:10, color:"#64748B" }}>
+              {SAMPLE_USERS.map(u => (
+                <div key={u.id} style={{ display:"flex", alignItems:"center", gap:4, padding:"3px 0" }}>
+                  <span style={{ color:"#818CF8", fontWeight:600 }}>{u.username}</span>
+                  <span style={{ color:"#475569" }}>/</span>
+                  <span style={{ color:"#94A3B8" }}>{u.password}</span>
+                  <span style={{ color:"#334155", marginLeft:"auto" }}>{u.role}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </form>
+      </div>
+      <div style={{ width:"40%", background:"linear-gradient(135deg,#1E293B,#0F172A)", display:"flex", flexDirection:"column", justifyContent:"center", padding:60, borderLeft:"1px solid #1E293B" }}>
+        <div style={{ fontSize:28, fontWeight:700, color:"#F1F5F9", marginBottom:16 }}>Centralised Document Command</div>
+        <div style={{ fontSize:13, color:"#94A3B8", lineHeight:1.8, marginBottom:32 }}>
+          Upload circulars, memos, notices, and policies. AI extracts summaries, deadlines, departments, and action items automatically.
+        </div>
+        <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12 }}>
+          {[
+            ["📋", "AI Summaries"], ["📅", "Deadline Tracking"],
+            ["🏢", "Dept Detection"], ["✅", "Action Items"],
+            ["📊", "Analytics"], ["🚨", "Priority Flagging"],
+          ].map(([icon,label]) => (
+            <div key={label} style={{ background:"#1E293B", borderRadius:10, padding:"12px 14px", display:"flex", alignItems:"center", gap:10 }}>
+              <span style={{ fontSize:20 }}>{icon}</span>
+              <span style={{ fontSize:12, color:"#CBD5E1" }}>{label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Mock AI analysis (no API key needed) ─────────────────────────────────────
+function mockAnalysis(fileName) {
+  const prios = ["urgent","normal","low"];
+  const types = ["circular","memo","notice","policy","report"];
+  const deptCount = 1 + Math.floor(Math.random() * 3);
+  const shuffled = [...DEPARTMENTS].sort(() => Math.random() - 0.5);
+  const recurringPatterns = ["weekly","monthly","quarterly","every friday","every monday","daily","every week","every month"];
+  const hasRecurring = shuffled.some(s => s.length > 5);
+  return {
+    gist: `"${fileName}" uploaded and processed. Key points extracted: This document contains important information relevant to ${shuffled.slice(0,deptCount).join(", ")}. Review and action as needed.`,
+    deadlines: Math.random() > 0.5 ? [{ label: "Review & Respond", date: new Date(Date.now() + (7 + Math.floor(Math.random() * 30)) * 86400000).toISOString().split("T")[0] }] : [],
+    departments: shuffled.slice(0, deptCount),
+    priority: prios[Math.floor(Math.random() * 3)],
+    docType: types[Math.floor(Math.random() * 5)],
+    tasks: [
+      "Review document and assign to relevant team",
+      "Acknowledge receipt within 3 working days",
+      "File for record keeping"
+    ],
+    recurring: hasRecurring ? recurringPatterns[Math.floor(Math.random() * recurringPatterns.length)] : null,
+    supersedes: Math.random() > 0.7 ? `Memo #${Math.floor(Math.random()*500+100)} (${new Date(Date.now()-Math.floor(Math.random()*90+30)*86400000).toLocaleDateString("en-IN")})` : null
+  };
+}
+
+// ─── Utilities ───────────────────────────────────────────────────────────────
+function fmtDate(d) {
+  if (!d || d === "TBD") return "TBD";
+  const dt = new Date(d);
+  if (isNaN(dt)) return d;
+  return dt.toLocaleDateString("en-IN", { day:"2-digit", month:"short", year:"numeric" });
+}
+function daysLeft(d) {
+  if (!d || d === "TBD") return null;
+  const dt = new Date(d);
+  if (isNaN(dt)) return null;
+  return Math.ceil((dt - new Date()) / 86400000);
+}
+function StatusBadge({ status }) {
+  const map = {
+    pending:  { bg:"#FEF3C7", color:"#92400E", label:"Pending" },
+    urgent:   { bg:"#FEE2E2", color:"#991B1B", label:"Urgent" },
+    done:     { bg:"#D1FAE5", color:"#065F46", label:"Done" },
+    reviewed: { bg:"#DBEAFE", color:"#1E40AF", label:"Reviewed" },
+    normal:   { bg:"#F1F5F9", color:"#475569", label:"Normal" },
+    low:      { bg:"#F0FDF4", color:"#166534", label:"Low" },
+  };
+  const s = map[status] || map.pending;
+  return <span style={{ background:s.bg, color:s.color, fontSize:11, fontWeight:600, padding:"2px 8px", borderRadius:20 }}>{s.label}</span>;
+}
+function FileIcon({ type }) {
+  const icons = { pdf:"📄", doc:"📝", docx:"📝", xlsx:"📊", xls:"📊", csv:"📊", txt:"📃" };
+  return <span style={{ fontSize:20 }}>{icons[type] || "📁"}</span>;
+}
+function Card({ children, style={} }) {
+  return <div style={{ background:"#fff", border:"1px solid #E2E8F0", borderRadius:12, padding:"18px 20px", ...style }}>{children}</div>;
+}
+function SectionTitle({ title, sub }) {
+  return (
+    <div style={{ marginBottom:22 }}>
+      <div style={{ fontSize:22, fontWeight:700, color:"#0F172A", marginBottom:3 }}>{title}</div>
+      {sub && <div style={{ fontSize:13, color:"#64748B" }}>{sub}</div>}
+    </div>
+  );
+}
+
+// ─── Live Clock Widget ────────────────────────────────────────────────────────
+function LiveClock() {
+  const [now, setNow] = useState(new Date());
+  useEffect(() => { const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t); }, []);
+  const days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const hh = String(now.getHours()).padStart(2,"0");
+  const mm = String(now.getMinutes()).padStart(2,"0");
+  const ss = String(now.getSeconds()).padStart(2,"0");
+  return (
+    <div style={{ background:"linear-gradient(135deg,#0F172A,#1E293B)", borderRadius:14, padding:"20px 24px", color:"#fff", marginBottom:20 }}>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+        <div>
+          <div style={{ fontSize:42, fontWeight:700, letterSpacing:2, fontFamily:"monospace" }}>{hh}:{mm}:{ss}</div>
+          <div style={{ fontSize:15, color:"#94A3B8", marginTop:4 }}>{days[now.getDay()]}, {now.getDate()} {months[now.getMonth()]} {now.getFullYear()}</div>
+        </div>
+        <div style={{ textAlign:"right" }}>
+          <div style={{ fontSize:12, color:"#64748B", marginBottom:6 }}>INDIA STANDARD TIME</div>
+          <div style={{ fontSize:28, fontWeight:600, color:"#6366F1" }}>IST</div>
+          <div style={{ fontSize:11, color:"#64748B" }}>UTC +5:30</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Mini Calendar ────────────────────────────────────────────────────────────
+function MiniCalendar({ deadlineDates=[] }) {
+  const [cur, setCur] = useState(new Date());
+  const today = new Date();
+  const year = cur.getFullYear(), month = cur.getMonth();
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  const months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const ddSet = new Set(deadlineDates.map(d => { const dt=new Date(d); return isNaN(dt)?null:`${dt.getFullYear()}-${dt.getMonth()}-${dt.getDate()}`; }).filter(Boolean));
+
+  const cells = [];
+  for (let i=0;i<firstDay;i++) cells.push(null);
+  for (let d=1;d<=daysInMonth;d++) cells.push(d);
+
+  return (
+    <Card>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:12 }}>
+        <button onClick={() => setCur(new Date(year,month-1,1))} style={{ background:"none",border:"none",cursor:"pointer",fontSize:16,color:"#64748B" }}>‹</button>
+        <span style={{ fontWeight:600, fontSize:14, color:"#1E293B" }}>{months[month]} {year}</span>
+        <button onClick={() => setCur(new Date(year,month+1,1))} style={{ background:"none",border:"none",cursor:"pointer",fontSize:16,color:"#64748B" }}>›</button>
+      </div>
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(7,1fr)", gap:2, textAlign:"center" }}>
+        {["Su","Mo","Tu","We","Th","Fr","Sa"].map(d => <div key={d} style={{ fontSize:10, color:"#94A3B8", fontWeight:600, padding:"3px 0" }}>{d}</div>)}
+        {cells.map((d,i) => {
+          if (!d) return <div key={`e${i}`} />;
+          const isToday = d===today.getDate() && month===today.getMonth() && year===today.getFullYear();
+          const hasDeadline = ddSet.has(`${year}-${month}-${d}`);
+          return (
+            <div key={d} style={{
+              fontSize:12, padding:"4px 2px", borderRadius:6, cursor:"default",
+              background: isToday ? "#6366F1" : hasDeadline ? "#FEF3C7" : "transparent",
+              color: isToday ? "#fff" : hasDeadline ? "#92400E" : "#334155",
+              fontWeight: isToday || hasDeadline ? 700 : 400,
+              position:"relative"
+            }}>
+              {d}
+              {hasDeadline && !isToday && <div style={{ position:"absolute", bottom:1, left:"50%", transform:"translateX(-50%)", width:4, height:4, borderRadius:"50%", background:"#F59E0B" }} />}
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ marginTop:10, display:"flex", gap:10, fontSize:11, color:"#64748B" }}>
+        <span><span style={{ display:"inline-block", width:8, height:8, borderRadius:2, background:"#6366F1", marginRight:3 }} />Today</span>
+        <span><span style={{ display:"inline-block", width:8, height:8, borderRadius:2, background:"#FEF3C7", border:"1px solid #F59E0B", marginRight:3 }} />Deadline</span>
+      </div>
+    </Card>
+  );
+}
+
+// ─── Donut Chart (pure SVG) ───────────────────────────────────────────────────
+function DonutChart({ data, title }) {
+  const total = data.reduce((s,d)=>s+d.value,0);
+  if (total===0) return <Card><div style={{textAlign:"center",color:"#94A3B8",padding:20}}>No data</div></Card>;
+  let angle = -90;
+  const cx=80, cy=80, r=55, ir=35;
+  const slices = data.map(d => {
+    const deg = (d.value/total)*360;
+    const start = angle;
+    angle += deg;
+    return { ...d, start, deg };
+  });
+  function arc(cx,cy,r,startDeg,deg) {
+    const s = deg>=360 ? 359.99 : deg;
+    const sr = (startDeg*Math.PI)/180, er = ((startDeg+s)*Math.PI)/180;
+    const x1=cx+r*Math.cos(sr), y1=cy+r*Math.sin(sr);
+    const x2=cx+r*Math.cos(er), y2=cy+r*Math.sin(er);
+    return `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${s>180?1:0} 1 ${x2} ${y2} Z`;
+  }
+  return (
+    <Card>
+      <div style={{ fontWeight:600, fontSize:14, color:"#1E293B", marginBottom:12 }}>{title}</div>
+      <div style={{ display:"flex", alignItems:"center", gap:16 }}>
+        <svg width={160} height={160} viewBox="0 0 160 160">
+          {slices.map((s,i) => <path key={i} d={arc(cx,cy,r,s.start,s.deg)} fill={s.color} />)}
+          <circle cx={cx} cy={cy} r={ir} fill="#fff" />
+          <text x={cx} y={cy-4} textAnchor="middle" fontSize={18} fontWeight={700} fill="#1E293B">{total}</text>
+          <text x={cx} y={cy+12} textAnchor="middle" fontSize={9} fill="#64748B">total</text>
+        </svg>
+        <div style={{ flex:1 }}>
+          {slices.map((s,i) => (
+            <div key={i} style={{ display:"flex", alignItems:"center", gap:6, marginBottom:6 }}>
+              <div style={{ width:10, height:10, borderRadius:2, background:s.color, flexShrink:0 }} />
+              <span style={{ fontSize:12, color:"#334155", flex:1 }}>{s.label}</span>
+              <span style={{ fontSize:12, fontWeight:600, color:"#1E293B" }}>{s.value}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+// ─── Bar Chart (pure SVG) ─────────────────────────────────────────────────────
+function BarChart({ data, title, color="#6366F1" }) {
+  if (!data.length) return null;
+  const max = Math.max(...data.map(d=>d.value), 1);
+  const W=300, H=100, pad=30;
+  const bw = Math.max(8, (W-pad*2)/data.length - 6);
+  return (
+    <Card>
+      <div style={{ fontWeight:600, fontSize:14, color:"#1E293B", marginBottom:12 }}>{title}</div>
+      <svg width="100%" viewBox={`0 0 ${W} ${H+30}`} style={{ overflow:"visible" }}>
+        {data.map((d,i) => {
+          const bh = (d.value/max)*(H-10);
+          const x = pad + i*(W-pad*2)/data.length + ((W-pad*2)/data.length - bw)/2;
+          const y = H - bh;
+          return (
+            <g key={i}>
+              <rect x={x} y={y} width={bw} height={bh} fill={color} rx={3} opacity={0.85} />
+              <text x={x+bw/2} y={y-4} textAnchor="middle" fontSize={10} fill="#1E293B" fontWeight={600}>{d.value}</text>
+              <text x={x+bw/2} y={H+14} textAnchor="middle" fontSize={9} fill="#64748B">{d.label.slice(0,5)}</text>
+            </g>
+          );
+        })}
+        <line x1={pad} y1={H} x2={W-pad} y2={H} stroke="#E2E8F0" strokeWidth={1} />
+      </svg>
+    </Card>
+  );
+}
+
+// ─── Timeline View ────────────────────────────────────────────────────────────
+function TimelineView({ files }) {
+  const events = [];
+  files.forEach(f => {
+    events.push({ date: new Date(f.uploadedAt), label: `Uploaded: ${f.name}`, type:"upload", priority:f.priority });
+    (f.deadlines||[]).forEach(d => {
+      const dt = new Date(d.date);
+      if (!isNaN(dt)) events.push({ date:dt, label:`Deadline: ${d.label} (${f.name})`, type:"deadline", priority:f.priority });
+    });
+  });
+  events.sort((a,b) => a.date - b.date);
+  const typeColors = { upload:"#6366F1", deadline:"#EF4444" };
+  return (
+    <div>
+      <SectionTitle title="📅 Timeline" sub="Chronological view of uploads and deadlines" />
+      {events.length === 0 && <div style={{ textAlign:"center", padding:40, color:"#94A3B8" }}>No events yet — upload documents to populate the timeline</div>}
+      <div style={{ position:"relative", paddingLeft:24 }}>
+        <div style={{ position:"absolute", left:10, top:0, bottom:0, width:2, background:"#E2E8F0" }} />
+        {events.map((e,i) => (
+          <div key={i} style={{ display:"flex", gap:16, marginBottom:18, position:"relative" }}>
+            <div style={{ position:"absolute", left:-18, top:4, width:12, height:12, borderRadius:"50%", background:typeColors[e.type], border:"2px solid #fff", boxShadow:"0 0 0 2px "+typeColors[e.type] }} />
+            <div style={{ flex:1, background:"#fff", border:"1px solid #E2E8F0", borderRadius:10, padding:"10px 14px" }}>
+              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+                <span style={{ fontSize:13, color:"#1E293B", fontWeight:500 }}>{e.label}</span>
+                <span style={{ fontSize:11, color:"#94A3B8" }}>{fmtDate(e.date.toISOString().split("T")[0])}</span>
+              </div>
+              <div style={{ marginTop:4 }}>
+                <span style={{ fontSize:10, background: e.type==="deadline"?"#FEE2E2":"#EEF2FF", color:e.type==="deadline"?"#991B1B":"#4338CA", padding:"2px 7px", borderRadius:10, fontWeight:600 }}>
+                  {e.type.toUpperCase()}
+                </span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── Analytics View ───────────────────────────────────────────────────────────
+function AnalyticsView({ files }) {
+  const docTypes = {};
+  const priorities = { urgent:0, normal:0, low:0 };
+  const deptCount = {};
+  const byMonth = {};
+
+  files.forEach(f => {
+    docTypes[f.docType||"other"] = (docTypes[f.docType||"other"]||0)+1;
+    if (f.priority) priorities[f.priority] = (priorities[f.priority]||0)+1;
+    (f.departments||[]).forEach(d => { deptCount[d]=(deptCount[d]||0)+1; });
+    const mo = new Date(f.uploadedAt).toLocaleString("en",{month:"short"});
+    byMonth[mo] = (byMonth[mo]||0)+1;
+  });
+
+  const typeColors = ["#6366F1","#10B981","#F59E0B","#EF4444","#8B5CF6","#06B6D4"];
+  const donutData = Object.entries(docTypes).map(([k,v],i)=>({ label:k, value:v, color:typeColors[i%typeColors.length] }));
+  const prioData = [
+    { label:"Urgent", value:priorities.urgent, color:"#EF4444" },
+    { label:"Normal", value:priorities.normal, color:"#6366F1" },
+    { label:"Low",    value:priorities.low,    color:"#10B981" },
+  ];
+  const deptBar = Object.entries(deptCount).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,v])=>({ label:k, value:v }));
+  const monthBar = Object.entries(byMonth).map(([k,v])=>({ label:k, value:v }));
+
+  const bottlenecks = {};
+  files.forEach(f => {
+    if (f.status !== "done") {
+      (f.departments||[]).forEach(d => { bottlenecks[d] = (bottlenecks[d]||0) + 1; });
+    }
+  });
+  const bottleneckData = Object.entries(bottlenecks).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,v])=>({ label:k, value:v }));
+
+  return (
+    <div>
+      <SectionTitle title="📊 Analytics" sub="Visual breakdown of your document collection" />
+      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:16, marginBottom:16 }}>
+        <DonutChart data={donutData} title="Document Types" />
+        <DonutChart data={prioData}  title="Priority Distribution" />
+      </div>
+      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:16, marginBottom:16 }}>
+        <BarChart data={deptBar}  title="Documents by Department" color="#6366F1" />
+        <BarChart data={monthBar} title="Uploads by Month"         color="#10B981" />
+      </div>
+      <Card>
+        <div style={{ fontWeight:600, fontSize:14, color:"#1E293B", marginBottom:12 }}>🚧 Inter-Departmental Bottleneck Tracker</div>
+        <div style={{ fontSize:12, color:"#64748B", marginBottom:12 }}>Departments with the most pending/unresolved documents — highlighting workflow bottlenecks</div>
+        {bottleneckData.length === 0 && <div style={{ color:"#94A3B8", fontSize:13 }}>No bottlenecks — all documents resolved!</div>}
+        {bottleneckData.map((d,i) => {
+          const max = bottleneckData[0]?.value || 1;
+          return (
+            <div key={d.label} style={{ marginBottom:10 }}>
+              <div style={{ display:"flex", justifyContent:"space-between", marginBottom:4 }}>
+                <span style={{ fontSize:13, color:"#1E293B" }}>{d.label}</span>
+                <span style={{ fontSize:12, fontWeight:600, color:d.value > 3 ? "#DC2626" : "#D97706" }}>{d.value} pending</span>
+              </div>
+              <div style={{ background:"#F1F5F9", borderRadius:4, height:8 }}>
+                <div style={{ background:d.value > 3 ? "#DC2626" : "#F59E0B", height:"100%", width:`${Math.min(100,(d.value/max)*100)}%`, borderRadius:4 }} />
+              </div>
+            </div>
+          );
+        })}
+      </Card>
+    </div>
+  );
+}
+
+// ─── Notes / Annotations ─────────────────────────────────────────────────────
+function NotesView({ files }) {
+  const [notes, setNotes] = useState({});
+  const [active, setActive] = useState(files[0]?.id || null);
+  const cur = files.find(f=>f.id===active);
+  return (
+    <div>
+      <SectionTitle title="📝 Notes & Annotations" sub="Add personal notes to any document" />
+      {files.length===0 && <div style={{ textAlign:"center", padding:40, color:"#94A3B8" }}>Upload documents first to add notes</div>}
+      {files.length>0 && (
+        <div style={{ display:"grid", gridTemplateColumns:"240px 1fr", gap:16 }}>
+          <div>
+            {files.map(f => (
+              <div key={f.id} onClick={()=>setActive(f.id)} style={{
+                padding:"10px 12px", borderRadius:8, cursor:"pointer", marginBottom:6,
+                background: active===f.id ? "#EEF2FF" : "#fff",
+                border: `1px solid ${active===f.id?"#6366F1":"#E2E8F0"}`,
+              }}>
+                <div style={{ fontSize:12, fontWeight:600, color:"#1E293B", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{f.name}</div>
+                <div style={{ fontSize:10, color:"#94A3B8", marginTop:2 }}>{notes[f.id] ? "Has notes" : "No notes"}</div>
+              </div>
+            ))}
+          </div>
+          <Card>
+            {cur ? (
+              <>
+                <div style={{ fontSize:14, fontWeight:600, color:"#1E293B", marginBottom:10 }}>{cur.name}</div>
+                <textarea
+                  value={notes[cur.id]||""}
+                  onChange={e=>setNotes(n=>({...n,[cur.id]:e.target.value}))}
+                  placeholder="Type your notes, observations, or follow-up actions here..."
+                  style={{ width:"100%", minHeight:180, padding:"10px 12px", border:"1px solid #E2E8F0", borderRadius:8, fontSize:13, color:"#334155", resize:"vertical", boxSizing:"border-box", fontFamily:"inherit" }}
+                />
+                <div style={{ fontSize:11, color:"#94A3B8", marginTop:6 }}>Notes are saved locally in this session</div>
+              </>
+            ) : <div style={{ color:"#94A3B8" }}>Select a file to add notes</div>}
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Search View ──────────────────────────────────────────────────────────────
+function SearchView({ files }) {
+  const [q, setQ] = useState("");
+  const results = q.length > 1 ? files.filter(f =>
+    f.name.toLowerCase().includes(q.toLowerCase()) ||
+    (f.gist||"").toLowerCase().includes(q.toLowerCase()) ||
+    (f.tasks||[]).some(t=>t.toLowerCase().includes(q.toLowerCase())) ||
+    (f.departments||[]).some(d=>d.toLowerCase().includes(q.toLowerCase()))
+  ) : [];
+  return (
+    <div>
+      <SectionTitle title="🔍 Search" sub="Full-text search across all documents, summaries and tasks" />
+      <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search documents, tasks, departments, summaries..."
+        style={{ width:"100%", padding:"12px 16px", border:"2px solid #E2E8F0", borderRadius:10, fontSize:14, boxSizing:"border-box", outline:"none", marginBottom:20 }} />
+      {q.length>1 && results.length===0 && <div style={{ textAlign:"center", color:"#94A3B8", padding:20 }}>No results for "{q}"</div>}
+      {results.map(f => (
+        <Card key={f.id} style={{ marginBottom:10 }}>
+          <div style={{ display:"flex", gap:10, alignItems:"flex-start" }}>
+            <FileIcon type={f.ext} />
+            <div style={{ flex:1 }}>
+              <div style={{ fontSize:14, fontWeight:600, color:"#1E293B" }}>{f.name}</div>
+              <div style={{ fontSize:12, color:"#64748B", marginTop:4, lineHeight:1.6 }}>{f.gist?.slice(0,200)}...</div>
+              <div style={{ marginTop:6, display:"flex", gap:6, flexWrap:"wrap" }}>
+                {(f.departments||[]).map(d=><span key={d} style={{ background:"#EEF2FF", color:"#4338CA", fontSize:10, padding:"2px 7px", borderRadius:10 }}>{d}</span>)}
+                <StatusBadge status={f.priority} />
+              </div>
+            </div>
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+// ─── Settings View ────────────────────────────────────────────────────────────
+function SettingsView({ files, setFiles }) {
+  const [org, setOrg] = useState("My Organisation");
+  const [saved, setSaved] = useState(false);
+  const handleSave = () => { setSaved(true); setTimeout(()=>setSaved(false),2000); };
+  const handleClear = () => { if(window.confirm("Delete all documents?")) setFiles([]); };
+  const totalSize = files.reduce((a,f)=>a+f.size,0);
+  return (
+    <div>
+      <SectionTitle title="⚙️ Settings" sub="Configure your CircularHub workspace" />
+      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:16 }}>
+        <Card>
+          <div style={{ fontWeight:600, fontSize:14, color:"#1E293B", marginBottom:14 }}>Organisation Profile</div>
+          <label style={{ fontSize:12, color:"#64748B" }}>Organisation Name</label>
+          <input value={org} onChange={e=>setOrg(e.target.value)}
+            style={{ width:"100%", padding:"8px 10px", border:"1px solid #E2E8F0", borderRadius:8, fontSize:13, marginTop:4, marginBottom:12, boxSizing:"border-box" }} />
+          <button onClick={handleSave} style={{ padding:"8px 20px", background:"#6366F1", color:"#fff", border:"none", borderRadius:8, cursor:"pointer", fontSize:13 }}>
+            {saved ? "✓ Saved!" : "Save Settings"}
+          </button>
+        </Card>
+        <Card>
+          <div style={{ fontWeight:600, fontSize:14, color:"#1E293B", marginBottom:14 }}>Storage Info</div>
+          {[
+            ["Total Documents", files.length],
+            ["Total Size", `${(totalSize/1024).toFixed(1)} KB`],
+            ["Urgent Docs",  files.filter(f=>f.priority==="urgent").length],
+            ["Completed",    files.filter(f=>f.status==="done").length],
+          ].map(([k,v])=>(
+            <div key={k} style={{ display:"flex", justifyContent:"space-between", padding:"6px 0", borderBottom:"1px solid #F8FAFC" }}>
+              <span style={{ fontSize:13, color:"#64748B" }}>{k}</span>
+              <span style={{ fontSize:13, fontWeight:600, color:"#1E293B" }}>{v}</span>
+            </div>
+          ))}
+          <button onClick={handleClear} style={{ marginTop:14, padding:"7px 16px", background:"#FEE2E2", color:"#991B1B", border:"none", borderRadius:8, cursor:"pointer", fontSize:12 }}>
+            Clear All Documents
+          </button>
+        </Card>
+        <Card style={{ gridColumn:"span 2" }}>
+          <div style={{ fontWeight:600, fontSize:14, color:"#1E293B", marginBottom:14 }}>Export Options</div>
+          <div style={{ display:"flex", gap:10 }}>
+            {["Export as CSV","Export Summary PDF","Print Deadlines"].map(label=>(
+              <button key={label} style={{ padding:"8px 16px", background:"#F8FAFC", border:"1px solid #E2E8F0", borderRadius:8, cursor:"pointer", fontSize:12, color:"#334155" }}>{label}</button>
+            ))}
+          </div>
+          <div style={{ marginTop:10, fontSize:11, color:"#94A3B8" }}>Export features available in full deployment</div>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+// ─── Kanban Board ─────────────────────────────────────────────────────────────
+function KanbanView({ files, onStatusChange }) {
+  const cols = [
+    { id:"pending",  label:"📥 Pending",  color:"#F59E0B" },
+    { id:"reviewed", label:"👁 Reviewed", color:"#6366F1" },
+    { id:"urgent",   label:"🚨 Urgent",   color:"#EF4444" },
+    { id:"done",     label:"✅ Done",      color:"#10B981" },
+  ];
+  return (
+    <div>
+      <SectionTitle title="📋 Kanban Board" sub="Drag-status workflow board for all documents" />
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:12, alignItems:"start" }}>
+        {cols.map(col => {
+          const colFiles = files.filter(f=>(f.status||"pending")===col.id || (col.id==="urgent"&&f.priority==="urgent"&&!f.status));
+          return (
+            <div key={col.id} style={{ background:"#F8FAFC", borderRadius:12, padding:12, minHeight:200 }}>
+              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:10 }}>
+                <span style={{ fontSize:13, fontWeight:600, color:"#1E293B" }}>{col.label}</span>
+                <span style={{ background:col.color+"22", color:col.color, fontSize:11, fontWeight:700, padding:"2px 8px", borderRadius:10 }}>{colFiles.length}</span>
+              </div>
+              {colFiles.map(f=>(
+                <div key={f.id} style={{ background:"#fff", border:"1px solid #E2E8F0", borderRadius:8, padding:"10px 12px", marginBottom:8 }}>
+                  <div style={{ fontSize:12, fontWeight:600, color:"#1E293B", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{f.name}</div>
+                  <div style={{ fontSize:10, color:"#94A3B8", marginTop:3 }}>{fmtDate(new Date(f.uploadedAt).toISOString().split("T")[0])}</div>
+                  <div style={{ marginTop:6, display:"flex", gap:4, flexWrap:"wrap" }}>
+                    {cols.filter(c=>c.id!==col.id).map(c=>(
+                      <button key={c.id} onClick={()=>onStatusChange(f.id,c.id)}
+                        style={{ fontSize:9, padding:"2px 6px", background:"#F1F5F9", border:"none", borderRadius:6, cursor:"pointer", color:"#64748B" }}>
+                        → {c.label.split(" ")[1]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              {colFiles.length===0 && <div style={{ textAlign:"center", color:"#CBD5E1", fontSize:12, paddingTop:20 }}>Empty</div>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ─── Sidebar ──────────────────────────────────────────────────────────────────
+function Sidebar({ active, setActive, counts, user, onLogout }) {
+  const nav = [
+    { id:"dashboard",   icon:"🏠", label:"Dashboard" },
+    { id:"upload",      icon:"⬆️",  label:"Upload" },
+    { id:"split",       icon:"🖥️", label:"Split View",  count:counts.files },
+    { id:"files",       icon:"🗂️", label:"All Files",  count:counts.files },
+    { id:"deadlines",   icon:"⏰", label:"Deadlines",  count:counts.deadlines },
+    { id:"tasks",       icon:"✅", label:"Tasks",       count:counts.tasks },
+    { id:"matrix",      icon:"🎯", label:"Action Matrix" },
+    { id:"kanban",      icon:"📋", label:"Kanban Board" },
+    { id:"timeline",    icon:"📅", label:"Timeline" },
+    { id:"analytics",   icon:"📊", label:"Analytics" },
+    { id:"departments", icon:"🏢", label:"Departments" },
+    { id:"ack",         icon:"👁", label:"Acknowledgment", count:counts.files - counts.acked },
+    { id:"query",       icon:"🤖", label:"AI Query" },
+    { id:"search",      icon:"🔍", label:"Search" },
+    { id:"notes",       icon:"📝", label:"Notes" },
+    { id:"settings",    icon:"⚙️", label:"Settings" },
+  ];
+  return (
+    <div style={{ width:230, background:"#0F172A", minHeight:"100vh", padding:"20px 0", display:"flex", flexDirection:"column", flexShrink:0 }}>
+      <div style={{ padding:"0 20px 24px" }}>
+        <div style={{ fontSize:18, fontWeight:700, color:"#F1F5F9", letterSpacing:-0.5 }}>CircularHub</div>
+        <div style={{ fontSize:11, color:"#64748B", marginTop:2 }}>Memo & Circular Manager</div>
+      </div>
+      <div style={{ flex:1 }}>
+        {nav.map(n => (
+          <button key={n.id} onClick={()=>setActive(n.id)} style={{
+            display:"flex", alignItems:"center", gap:10, padding:"9px 20px",
+            background: active===n.id ? "#1E293B" : "transparent",
+            border:"none", cursor:"pointer", width:"100%", textAlign:"left",
+            borderLeft: active===n.id ? "3px solid #6366F1" : "3px solid transparent",
+            color: active===n.id ? "#F1F5F9" : "#94A3B8",
+            fontSize:13, fontWeight: active===n.id ? 600 : 400, transition:"all 0.12s"
+          }}>
+            <span>{n.icon}</span>
+            <span style={{ flex:1 }}>{n.label}</span>
+            {n.count>0 && <span style={{ background:"#6366F1", color:"#fff", fontSize:10, borderRadius:10, padding:"1px 6px" }}>{n.count}</span>}
+          </button>
+        ))}
+      </div>
+      <div style={{ padding:"14px 16px", borderTop:"1px solid #1E293B", marginTop:"auto" }}>
+        <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:10 }}>
+          <div style={{ width:30, height:30, borderRadius:"50%", background:"#6366F1", display:"flex", alignItems:"center", justifyContent:"center", color:"#fff", fontSize:12, fontWeight:700 }}>{user.name.charAt(0)}</div>
+          <div style={{ flex:1, minWidth:0 }}>
+            <div style={{ fontSize:12, fontWeight:600, color:"#F1F5F9", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{user.name}</div>
+            <div style={{ fontSize:10, color:"#818CF8" }}>{user.role} · {user.dept}</div>
+          </div>
+        </div>
+        <button onClick={onLogout} style={{ width:"100%", padding:"6px 0", background:"transparent", border:"1px solid #334155", borderRadius:6, color:"#94A3B8", fontSize:11, cursor:"pointer" }}>🚪 Sign Out</button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Upload Zone ──────────────────────────────────────────────────────────────
+function UploadZone({ onUpload }) {
+  const [dragging, setDragging] = useState(false);
+  const inputRef = useRef();
+  const handleFiles = (files) => Array.from(files).forEach(f=>onUpload(f));
+  return (
+    <div onDragOver={e=>{e.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)}
+      onDrop={e=>{e.preventDefault();setDragging(false);handleFiles(e.dataTransfer.files);}}
+      onClick={()=>inputRef.current.click()}
+      style={{ border:`2px dashed ${dragging?"#6366F1":"#CBD5E1"}`, borderRadius:12, padding:"44px 24px",
+        textAlign:"center", cursor:"pointer", background:dragging?"#EEF2FF":"#F8FAFC", transition:"all 0.2s" }}>
+      <input ref={inputRef} type="file" multiple accept=".pdf,.doc,.docx,.xlsx,.xls,.csv,.txt" style={{display:"none"}} onChange={e=>handleFiles(e.target.files)} />
+      <div style={{ fontSize:44, marginBottom:12 }}>☁️</div>
+      <div style={{ fontSize:16, fontWeight:600, color:"#1E293B" }}>Drop files here or click to upload</div>
+      <div style={{ fontSize:12, color:"#64748B", marginTop:6 }}>PDF · Word · Excel · CSV · TXT</div>
+    </div>
+  );
+}
+
+// ─── Mock helpers (browser-safe, no API key needed) ───────────────────────────
+async function readFileAsText(file) {
+  return new Promise(resolve => {
+    if (file.type==="application/pdf"||file.name.endsWith(".pdf")) {
+      resolve(`[PDF: ${file.name}, ${(file.size/1024).toFixed(1)}KB]`); return;
+    }
+    const r = new FileReader();
+    r.onload = e => resolve(e.target.result);
+    r.onerror = () => resolve("[unreadable]");
+    r.readAsText(file);
+  });
+}
+async function analyzeDocument(fileName) {
+  await new Promise(r => setTimeout(r, 800 + Math.random() * 1200));
+  return mockAnalysis(fileName);
+}
+
+// ─── Dashboard ────────────────────────────────────────────────────────────────
+function DashboardView({ files, onViewGist }) {
+  if (!onViewGist) onViewGist = () => {};
+  const urgent = files.filter(f=>f.priority==="urgent").length;
+  const totalDL = files.reduce((a,f)=>a+(f.deadlines?.length||0),0);
+  const totalTasks = files.reduce((a,f)=>a+(f.tasks?.length||0),0);
+  const done = files.filter(f=>f.status==="done").length;
+  const recent = [...files].sort((a,b)=>b.uploadedAt-a.uploadedAt).slice(0,4);
+  const deptCount={};
+  files.forEach(f=>(f.departments||[]).forEach(d=>{deptCount[d]=(deptCount[d]||0)+1;}));
+  const topDepts = Object.entries(deptCount).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const allDL = files.flatMap(f=>(f.deadlines||[]).map(d=>({...d,fileName:f.name})));
+  const dlDates = allDL.map(d=>d.date).filter(d=>d&&d!=="TBD");
+  const upcoming = allDL.filter(d=>{ const dl=daysLeft(d.date); return dl!==null&&dl>=0&&dl<=14; }).sort((a,b)=>new Date(a.date)-new Date(b.date));
+
+  return (
+    <div>
+      <LiveClock />
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:14, marginBottom:20 }}>
+        {[
+          { label:"Total Documents", value:files.length,   icon:"📁", color:"#6366F1" },
+          { label:"Urgent Items",    value:urgent,          icon:"🚨", color:"#EF4444" },
+          { label:"Active Deadlines",value:totalDL,         icon:"⏰", color:"#F59E0B" },
+          { label:"Pending Tasks",   value:totalTasks-done, icon:"✅", color:"#10B981" },
+        ].map(c=>(
+          <div key={c.label} style={{ background:"#fff", border:"1px solid #E2E8F0", borderRadius:12, padding:"16px 18px" }}>
+            <div style={{ fontSize:26, marginBottom:8 }}>{c.icon}</div>
+            <div style={{ fontSize:28, fontWeight:700, color:c.color }}>{c.value}</div>
+            <div style={{ fontSize:12, color:"#64748B", marginTop:2 }}>{c.label}</div>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 280px", gap:16, marginBottom:16 }}>
+        <Card>
+          <div style={{ fontWeight:600, fontSize:14, color:"#1E293B", marginBottom:12 }}>Recent Uploads</div>
+          {recent.length===0 && <div style={{ color:"#94A3B8", fontSize:13 }}>No files yet</div>}
+          {recent.map(f=>(
+            <div key={f.id} style={{ display:"flex", alignItems:"center", gap:10, padding:"8px 0", borderBottom:"1px solid #F1F5F9" }}>
+              <FileIcon type={f.ext} />
+              <div style={{ flex:1, minWidth:0 }}>
+                <div style={{ fontSize:13, fontWeight:500, color:"#1E293B", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{f.name}</div>
+                <div style={{ fontSize:11, color:"#94A3B8" }}>{fmtDate(new Date(f.uploadedAt).toISOString().split("T")[0])}</div>
+              </div>
+              <StatusBadge status={f.priority==="urgent"?"urgent":"pending"} />
+              <button onClick={()=>onViewGist(f)} style={{ fontSize:9, background:"#EEF2FF", color:"#4338CA", border:"none", borderRadius:4, padding:"2px 6px", cursor:"pointer" }} title="Executive Gist">📋</button>
+            </div>
+          ))}
+        </Card>
+
+        <Card>
+          <div style={{ fontWeight:600, fontSize:14, color:"#1E293B", marginBottom:12 }}>⚠️ Due in 14 Days</div>
+          {upcoming.length===0 && <div style={{ color:"#94A3B8", fontSize:13 }}>No imminent deadlines</div>}
+          {upcoming.map((d,i)=>{
+            const dl=daysLeft(d.date);
+            return (
+              <div key={i} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"7px 0", borderBottom:"1px solid #F1F5F9" }}>
+                <div>
+                  <div style={{ fontSize:12, fontWeight:500, color:"#1E293B" }}>{d.label}</div>
+                  <div style={{ fontSize:10, color:"#94A3B8" }}>{d.fileName?.slice(0,30)}</div>
+                </div>
+                <span style={{ fontSize:11, fontWeight:700, color:dl===0?"#DC2626":dl<=3?"#D97706":"#059669", whiteSpace:"nowrap" }}>
+                  {dl===0?"Today!":dl===1?"Tomorrow":`${dl}d`}
+                </span>
+              </div>
+            );
+          })}
+        </Card>
+
+        <MiniCalendar deadlineDates={dlDates} />
+      </div>
+
+      <Card>
+        <div style={{ fontWeight:600, fontSize:14, color:"#1E293B", marginBottom:12 }}>Departments Overview</div>
+        {topDepts.length===0 && <div style={{ color:"#94A3B8", fontSize:13 }}>Upload documents to see department data</div>}
+        {topDepts.map(([dept,count])=>(
+          <div key={dept} style={{ marginBottom:10 }}>
+            <div style={{ display:"flex", justifyContent:"space-between", marginBottom:4 }}>
+              <span style={{ fontSize:13, color:"#1E293B" }}>{dept}</span>
+              <span style={{ fontSize:12, color:"#64748B" }}>{count}</span>
+            </div>
+            <div style={{ background:"#F1F5F9", borderRadius:4, height:6 }}>
+              <div style={{ background:"#6366F1", height:"100%", width:`${Math.min(100,(count/files.length)*100)}%`, borderRadius:4 }} />
+            </div>
+          </div>
+        ))}
+      </Card>
+    </div>
+  );
+}
+
+// ─── Files View ───────────────────────────────────────────────────────────────
+function FilesView({ files, onStatusChange, onViewGist, onSplitView }) {
+  const [search,setSearch]=useState("");
+  const [filterType,setFilterType]=useState("all");
+  const [sortBy,setSortBy]=useState("date");
+  const [expanded,setExpanded]=useState(null);
+  let filtered=files.filter(f=>f.name.toLowerCase().includes(search.toLowerCase())||(f.gist||"").toLowerCase().includes(search.toLowerCase()));
+  if(filterType!=="all") filtered=filtered.filter(f=>f.ext===filterType||f.docType===filterType);
+  filtered=[...filtered].sort((a,b)=>
+    sortBy==="date"?b.uploadedAt-a.uploadedAt:
+    sortBy==="name"?a.name.localeCompare(b.name):
+    a.priority==="urgent"?-1:1
+  );
+  return (
+    <div>
+      <SectionTitle title="🗂️ All Files" sub={`${files.length} documents stored`} />
+      <div style={{ display:"flex", gap:10, marginBottom:18, flexWrap:"wrap" }}>
+        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search..."
+          style={{ flex:1, minWidth:200, padding:"8px 12px", border:"1px solid #E2E8F0", borderRadius:8, fontSize:13 }} />
+        <select value={filterType} onChange={e=>setFilterType(e.target.value)}
+          style={{ padding:"8px 12px", border:"1px solid #E2E8F0", borderRadius:8, fontSize:13, background:"#fff" }}>
+          <option value="all">All Types</option>
+          {["circular","memo","notice","policy","report","pdf","xlsx","csv"].map(t=><option key={t} value={t}>{t}</option>)}
+        </select>
+        <select value={sortBy} onChange={e=>setSortBy(e.target.value)}
+          style={{ padding:"8px 12px", border:"1px solid #E2E8F0", borderRadius:8, fontSize:13, background:"#fff" }}>
+          <option value="date">By Date</option>
+          <option value="name">By Name</option>
+          <option value="priority">By Priority</option>
+        </select>
+      </div>
+      {filtered.length===0&&<div style={{textAlign:"center",padding:40,color:"#94A3B8"}}>No files found</div>}
+      {filtered.map(f=>(
+        <div key={f.id} style={{ background:"#fff", border:"1px solid #E2E8F0", borderRadius:10, marginBottom:10, overflow:"hidden" }}>
+          <div style={{ padding:"12px 16px", cursor:"pointer", display:"flex", alignItems:"center", gap:12 }} onClick={()=>setExpanded(expanded===f.id?null:f.id)}>
+            <FileIcon type={f.ext} />
+            <div style={{ flex:1, minWidth:0 }}>
+              <div style={{ fontSize:14, fontWeight:600, color:"#1E293B" }}>{f.name}</div>
+              <div style={{ fontSize:12, color:"#64748B", marginTop:2 }}>{fmtDate(new Date(f.uploadedAt).toISOString().split("T")[0])} · {(f.size/1024).toFixed(1)}KB · {f.docType}</div>
+            </div>
+            <div style={{ display:"flex", gap:6, alignItems:"center" }}>
+              {(f.departments||[]).slice(0,2).map(d=><span key={d} style={{ background:"#EEF2FF",color:"#4F46E5",fontSize:10,padding:"2px 7px",borderRadius:12 }}>{d}</span>)}
+              <StatusBadge status={f.priority==="urgent"?"urgent":f.status||"pending"} />
+              <button onClick={(e)=>{e.stopPropagation();onViewGist(f);}} style={{ fontSize:9, background:"#EEF2FF", color:"#4338CA", border:"none", borderRadius:4, padding:"2px 6px", cursor:"pointer", fontWeight:600 }} title="Executive Gist">📋</button>
+              <button onClick={(e)=>{e.stopPropagation();onSplitView(f.id);}} style={{ fontSize:9, background:"#1F2937", color:"#E5E7EB", border:"none", borderRadius:4, padding:"2px 6px", cursor:"pointer", fontWeight:600 }} title="Split View">🖥️</button>
+              <span style={{ color:"#94A3B8" }}>{expanded===f.id?"▲":"▼"}</span>
+            </div>
+          </div>
+          {expanded===f.id&&(
+            <div style={{ borderTop:"1px solid #F1F5F9", padding:"14px 16px", background:"#FAFAFA" }}>
+              <div style={{ fontSize:12, fontWeight:600, color:"#64748B", marginBottom:5, textTransform:"uppercase", letterSpacing:0.5 }}>AI Summary</div>
+              <div style={{ fontSize:13, color:"#334155", lineHeight:1.7, marginBottom:12 }}>{f.gist}</div>
+              {f.tasks?.length>0&&(<><div style={{ fontSize:12, fontWeight:600, color:"#64748B", marginBottom:5, textTransform:"uppercase", letterSpacing:0.5 }}>Action Items</div>
+              {f.tasks.map((t,i)=><div key={i} style={{ fontSize:13, color:"#334155", marginBottom:3 }}>▸ {t}</div>)}</>)}
+              {f.deadlines?.length>0&&(<div style={{ marginTop:10 }}><div style={{ fontSize:12, fontWeight:600, color:"#64748B", marginBottom:5, textTransform:"uppercase", letterSpacing:0.5 }}>Deadlines</div>
+              {f.deadlines.map((d,i)=><div key={i} style={{ fontSize:13, color:"#334155", marginBottom:3 }}>📅 {d.label} — {fmtDate(d.date)}</div>)}</div>)}
+              <div style={{ display:"flex", gap:8, marginTop:12 }}>
+                <button onClick={()=>onViewGist(f)} style={{ fontSize:11, padding:"5px 12px", background:"#EEF2FF", color:"#4338CA", border:"none", borderRadius:6, cursor:"pointer", fontWeight:600 }}>📋 Executive Gist</button>
+                {[["done","#D1FAE5","#065F46"],["urgent","#FEE2E2","#991B1B"],["reviewed","#DBEAFE","#1E40AF"]].map(([s,bg,c])=>(
+                  <button key={s} onClick={()=>onStatusChange(f.id,s)} style={{ fontSize:12, padding:"5px 12px", background:bg, color:c, border:"none", borderRadius:6, cursor:"pointer" }}>
+                    Mark {s.charAt(0).toUpperCase()+s.slice(1)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ─── Deadlines View ───────────────────────────────────────────────────────────
+function DeadlinesView({ files }) {
+  const allDL=[];
+  files.forEach(f=>(f.deadlines||[]).forEach(d=>allDL.push({...d,fileName:f.name,priority:f.priority})));
+  const today=new Date();
+  const overdue=allDL.filter(d=>{const dl=daysLeft(d.date);return dl!==null&&dl<0;});
+  const upcoming=allDL.filter(d=>{const dl=daysLeft(d.date);return d.date==="TBD"||(dl!==null&&dl>=0);}).sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const DCard=({d,isOverdue})=>{
+    const dl=daysLeft(d.date);
+    return (
+      <div style={{ background:"#fff", border:`1px solid ${isOverdue?"#FCA5A5":dl<=3?"#FCD34D":"#E2E8F0"}`, borderRadius:10, padding:"14px 18px", marginBottom:10 }}>
+        <div style={{ display:"flex", justifyContent:"space-between" }}>
+          <div><div style={{ fontSize:14, fontWeight:600, color:"#1E293B" }}>{d.label}</div>
+            <div style={{ fontSize:12, color:"#64748B", marginTop:2 }}>From: {d.fileName}</div></div>
+          <div style={{ textAlign:"right" }}>
+            <div style={{ fontSize:13, fontWeight:600, color:isOverdue?"#DC2626":dl<=3?"#D97706":"#059669" }}>{fmtDate(d.date)}</div>
+            {dl!==null&&<div style={{ fontSize:11, color:isOverdue?"#DC2626":"#64748B" }}>{isOverdue?`${Math.abs(dl)}d overdue`:dl===0?"Due today!":dl===1?"Tomorrow":`${dl} days left`}</div>}
+          </div>
+        </div>
+      </div>
+    );
+  };
+  return (
+    <div>
+      <SectionTitle title="⏰ Deadlines & Timelines" sub="AI-extracted deadlines from all documents" />
+      <div style={{ display:"grid", gridTemplateColumns:"1fr 300px", gap:16 }}>
+        <div>
+          {overdue.length>0&&(<div style={{ marginBottom:20 }}>
+            <div style={{ fontSize:14, fontWeight:600, color:"#DC2626", marginBottom:10 }}>⚠️ Overdue ({overdue.length})</div>
+            {overdue.map((d,i)=><DCard key={i} d={d} isOverdue />)}
+          </div>)}
+          <div>
+            <div style={{ fontSize:14, fontWeight:600, color:"#0F172A", marginBottom:10 }}>📅 Upcoming ({upcoming.length})</div>
+            {upcoming.length===0&&<div style={{color:"#94A3B8",fontSize:13,padding:"20px 0"}}>No upcoming deadlines</div>}
+            {upcoming.map((d,i)=><DCard key={i} d={d} isOverdue={false} />)}
+          </div>
+        </div>
+        <MiniCalendar deadlineDates={allDL.map(d=>d.date).filter(d=>d&&d!=="TBD")} />
+      </div>
+    </div>
+  );
+}
+
+// ─── Tasks View ───────────────────────────────────────────────────────────────
+function TasksView({ files }) {
+  const [filter,setFilter]=useState("all");
+  const [done,setDone]=useState(new Set());
+  const allTasks=[];
+  files.forEach(f=>(f.tasks||[]).forEach((t,i)=>allTasks.push({id:`${f.id}-${i}`,text:t,fileName:f.name,priority:f.priority})));
+  const filtered=filter==="all"?allTasks:filter==="done"?allTasks.filter(t=>done.has(t.id)):allTasks.filter(t=>t.priority===filter&&!done.has(t.id));
+  const toggle=(id)=>setDone(s=>{const n=new Set(s);n.has(id)?n.delete(id):n.add(id);return n;});
+  return (
+    <div>
+      <SectionTitle title="✅ Tasks" sub={`${allTasks.length} action items · ${done.size} completed`} />
+      <div style={{ display:"flex", gap:8, marginBottom:18 }}>
+        {["all","urgent","normal","low","done"].map(f=>(
+          <button key={f} onClick={()=>setFilter(f)} style={{ padding:"6px 14px", borderRadius:20, border:"1px solid #E2E8F0", background:filter===f?"#6366F1":"#fff", color:filter===f?"#fff":"#64748B", cursor:"pointer", fontSize:12 }}>
+            {f.charAt(0).toUpperCase()+f.slice(1)}
+          </button>
+        ))}
+      </div>
+      {filtered.length===0&&<div style={{textAlign:"center",padding:40,color:"#94A3B8"}}>No tasks</div>}
+      {filtered.map(t=>(
+        <div key={t.id} style={{ background:"#fff", border:"1px solid #E2E8F0", borderRadius:10, padding:"12px 16px", display:"flex", gap:12, alignItems:"flex-start", marginBottom:8, opacity:done.has(t.id)?0.5:1 }}>
+          <div onClick={()=>toggle(t.id)} style={{ width:18, height:18, border:`2px solid ${done.has(t.id)?"#10B981":"#CBD5E1"}`, borderRadius:4, flexShrink:0, marginTop:1, cursor:"pointer", background:done.has(t.id)?"#10B981":"transparent", display:"flex", alignItems:"center", justifyContent:"center" }}>
+            {done.has(t.id)&&<span style={{ color:"#fff", fontSize:10, fontWeight:700 }}>✓</span>}
+          </div>
+          <div style={{ flex:1 }}>
+            <div style={{ fontSize:13, color:"#1E293B", textDecoration:done.has(t.id)?"line-through":"none" }}>{t.text}</div>
+            <div style={{ fontSize:11, color:"#94A3B8", marginTop:3 }}>From: {t.fileName}</div>
+          </div>
+          <StatusBadge status={t.priority==="urgent"?"urgent":"pending"} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ─── Smart Compliance Alerts ───────────────────────────────────────────────────
+function AlertsBanner({ files }) {
+  const now = new Date();
+  const alerts = [];
+  files.forEach(f => {
+    const dl = f.deadlines?.[0];
+    if (!dl || dl.date === "TBD") return;
+    const left = daysLeft(dl.date);
+    if (left !== null && left <= 2 && f.status !== "done") {
+      alerts.push({ type:"escalation", file:f, deadline:dl, daysLeft:left, severity: left <= 0 ? "critical" : "warning" });
+    }
+    if (f.recurring && f.status !== "done") {
+      alerts.push({ type:"recurring", file:f, pattern:f.recurring, severity:"info" });
+    }
+    if (f.supersedes && f.status !== "done") {
+      alerts.push({ type:"supersede", file:f, old:f.supersedes, severity:"info" });
+    }
+  });
+  if (!alerts.length) return null;
+  const colors = { critical:"#FEE2E2", warning:"#FEF3C7", info:"#DBEAFE" };
+  const textColors = { critical:"#991B1B", warning:"#92400E", info:"#1E40AF" };
+  return (
+    <div style={{ marginBottom:16, display:"flex", flexDirection:"column", gap:8 }}>
+      {alerts.slice(0,4).map((a,i) => (
+        <div key={i} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 14px", borderRadius:10, background:colors[a.severity], border:`1px solid ${textColors[a.severity]}33` }}>
+          <span style={{ fontSize:16 }}>{a.severity === "critical" ? "🚨" : a.severity === "warning" ? "⚠️" : "ℹ️"}</span>
+          <div style={{ flex:1, fontSize:12, color:textColors[a.severity], lineHeight:1.5 }}>
+            {a.type === "escalation" && <><strong>{a.file.name}</strong> — {a.daysLeft <= 0 ? "OVERDUE by " + Math.abs(a.daysLeft) + "d" : a.daysLeft === 0 ? "Due TODAY" : a.daysLeft + "d remaining"} — <strong>{a.deadline.label}</strong></>}
+            {a.type === "recurring" && <><strong>{a.file.name}</strong> — Recurring: <strong>{a.pattern}</strong> — Auto-generates repeating compliance events</>}
+            {a.type === "supersede" && <><strong>{a.file.name}</strong> supersedes <strong>{a.old}</strong> — Previous version may be outdated</>}
+          </div>
+          <span style={{ fontSize:10, fontWeight:600, color:textColors[a.severity], background:textColors[a.severity]+"15", padding:"2px 8px", borderRadius:10, textTransform:"uppercase" }}>{a.severity === "critical" ? "ESCALATED" : a.severity === "warning" ? "URGENT" : "INFO"}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ─── Executive Gist Pane (slide-out) ─────────────────────────────────────────
+function GistPane({ file, onClose, onStatusChange, acknowledgments={}, onSplitView }) {
+  if (!file) return null;
+  return (
+    <div style={{ position:"fixed", top:0, right:0, width:420, height:"100vh", background:"#fff", boxShadow:"-4px 0 24px rgba(0,0,0,0.1)", zIndex:1000, overflowY:"auto", padding:"24px 20px", borderLeft:"1px solid #E2E8F0" }}>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:16 }}>
+        <div style={{ flex:1 }}>
+          <div style={{ fontSize:15, fontWeight:700, color:"#0F172A" }}>{file.name}</div>
+          <div style={{ fontSize:11, color:"#64748B", marginTop:2 }}>{file.docType} · {fmtDate(new Date(file.uploadedAt).toISOString().split("T")[0])} · {(file.size/1024).toFixed(1)}KB</div>
+        </div>
+        <button onClick={onClose} style={{ background:"#F1F5F9", border:"none", borderRadius:6, width:28, height:28, fontSize:14, cursor:"pointer", color:"#64748B", display:"flex", alignItems:"center", justifyContent:"center" }}>✕</button>
+      </div>
+
+      <div style={{ background:"#F8FAFC", borderRadius:10, padding:"14px 16px", marginBottom:14 }}>
+        <div style={{ fontSize:10, fontWeight:700, color:"#6366F1", textTransform:"uppercase", letterSpacing:0.5, marginBottom:6 }}>Executive Gist</div>
+        <div style={{ fontSize:13, color:"#334155", lineHeight:1.7 }}>{file.gist}</div>
+      </div>
+
+      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10, marginBottom:14 }}>
+        {file.departments?.length > 0 && (
+          <div style={{ background:"#F8FAFC", borderRadius:8, padding:"10px 12px" }}>
+            <div style={{ fontSize:10, fontWeight:600, color:"#64748B", marginBottom:4 }}>DEPARTMENTS</div>
+            <div style={{ display:"flex", gap:4, flexWrap:"wrap" }}>
+              {file.departments.map(d => <span key={d} style={{ background:"#EEF2FF", color:"#4F46E5", fontSize:10, padding:"2px 7px", borderRadius:8 }}>{d}</span>)}
+            </div>
+          </div>
+        )}
+        {file.priority && (
+          <div style={{ background:"#F8FAFC", borderRadius:8, padding:"10px 12px" }}>
+            <div style={{ fontSize:10, fontWeight:600, color:"#64748B", marginBottom:4 }}>PRIORITY</div>
+            <StatusBadge status={file.priority} />
+          </div>
+        )}
+      </div>
+
+      {file.deadlines?.length > 0 && (
+        <div style={{ marginBottom:14 }}>
+          <div style={{ fontSize:10, fontWeight:700, color:"#64748B", textTransform:"uppercase", letterSpacing:0.5, marginBottom:6 }}>📅 Deadlines</div>
+          {file.deadlines.map((d,i) => {
+            const dl = daysLeft(d.date);
+            const urgent = dl !== null && dl <= 3;
+            return (
+              <div key={i} style={{ display:"flex", justifyContent:"space-between", background: urgent ? "#FEF2F2" : "#F8FAFC", borderRadius:8, padding:"8px 12px", marginBottom:4 }}>
+                <span style={{ fontSize:12, color:"#334155" }}>{d.label}</span>
+                <span style={{ fontSize:12, fontWeight:600, color: urgent ? "#DC2626" : "#059669" }}>{fmtDate(d.date)} {dl !== null && (dl <= 0 ? `(${Math.abs(dl)}d overdue)` : dl === 0 ? "(Today!)" : `(${dl}d left)`)}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {file.tasks?.length > 0 && (
+        <div style={{ marginBottom:14 }}>
+          <div style={{ fontSize:10, fontWeight:700, color:"#64748B", textTransform:"uppercase", letterSpacing:0.5, marginBottom:6 }}>✅ Action Items</div>
+          {file.tasks.map((t,i) => <div key={i} style={{ fontSize:12, color:"#334155", padding:"5px 0", borderBottom:"1px solid #F1F5F9" }}>▸ {t}</div>)}
+        </div>
+      )}
+
+      {file.recurring && (
+        <div style={{ background:"#F0FDF4", borderRadius:8, padding:"10px 12px", marginBottom:14, border:"1px solid #BBF7D0" }}>
+          <span style={{ fontSize:11, color:"#166534" }}>🔄 <strong>Recurring:</strong> {file.recurring} — Auto-tracking enabled</span>
+        </div>
+      )}
+
+      {file.supersedes && (
+        <div style={{ background:"#FFF7ED", borderRadius:8, padding:"10px 12px", marginBottom:14, border:"1px solid #FED7AA" }}>
+          <span style={{ fontSize:11, color:"#9A3412" }}>⚠️ Supersedes: {file.supersedes}</span>
+        </div>
+      )}
+
+      {onSplitView && <button onClick={()=>{onSplitView(file.id); onClose();}} style={{ width:"100%", padding:"8px 0", background:"#1F2937", color:"#E5E7EB", border:"1px solid #374151", borderRadius:8, cursor:"pointer", fontSize:12, fontWeight:600, marginBottom:10 }}>
+        🖥️ Open Split Screen View
+      </button>}
+      <div style={{ display:"flex", gap:8, marginBottom:14 }}>
+        {[["done","#D1FAE5","#065F46"],["urgent","#FEE2E2","#991B1B"],["reviewed","#DBEAFE","#1E40AF"]].map(([s,bg,c]) => (
+          <button key={s} onClick={()=>onStatusChange(file.id,s)} style={{ fontSize:11, padding:"6px 12px", background: file.status===s ? c : bg, color: file.status===s ? "#fff" : c, border:"none", borderRadius:6, cursor:"pointer", fontWeight:600, flex:1 }}>
+            {s.charAt(0).toUpperCase()+s.slice(1)}
+          </button>
+        ))}
+      </div>
+
+      <div style={{ background:"#F8FAFC", borderRadius:10, padding:"12px 14px" }}>
+        <div style={{ fontSize:10, fontWeight:600, color:"#64748B", marginBottom:4 }}>👁 DIGITAL ACKNOWLEDGMENT</div>
+        <div style={{ fontSize:11, color:"#334155" }}>
+          {acknowledgments[file.id] ? `Acknowledged by ${acknowledgments[file.id].user} on ${fmtDate(acknowledgments[file.id].date)}` : "Not yet acknowledged"}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Unified Action Matrix ───────────────────────────────────────────────────
+function MatrixView({ files, onStatusChange, user }) {
+  const [filterType, setFilterType] = useState("all");
+  const [filterUrgency, setFilterUrgency] = useState("all");
+  const [filterDept, setFilterDept] = useState("all");
+  const [filterStatus, setFilterStatus] = useState("all");
+  const [search, setSearch] = useState("");
+
+  const allDepts = [...new Set(files.flatMap(f => f.departments || []))].sort();
+  let rows = files.filter(f => {
+    if (search && !f.name.toLowerCase().includes(search.toLowerCase()) && !(f.gist||"").toLowerCase().includes(search.toLowerCase())) return false;
+    if (filterType !== "all" && f.docType !== filterType) return false;
+    if (filterUrgency === "overdue") { const d = f.deadlines?.[0]; if (!d || daysLeft(d.date) === null || daysLeft(d.date) >= 0) return false; }
+    else if (filterUrgency === "today") { const d = f.deadlines?.[0]; if (!d || daysLeft(d.date) !== 0) return false; }
+    else if (filterUrgency === "week") { const d = f.deadlines?.[0]; if (!d || daysLeft(d.date) === null || daysLeft(d.date) > 7) return false; }
+    else if (filterUrgency === "upcoming") { const d = f.deadlines?.[0]; if (!d || daysLeft(d.date) === null || daysLeft(d.date) <= 0) return false; }
+    if (filterDept !== "all" && !(f.departments||[]).includes(filterDept)) return false;
+    if (filterStatus !== "all" && f.status !== filterStatus) return false;
+    return true;
+  });
+
+  const types = ["all","circular","memo","notice","policy","report"];
+  const urgencies = ["all","overdue","today","week","upcoming"];
+  const statuses = ["all","pending","reviewed","done","urgent"];
+
+  return (
+    <div>
+      <SectionTitle title="🎯 Unified Action Matrix" sub="Multi-dimension filter: type · urgency · department · status" />
+      <div style={{ display:"flex", gap:8, marginBottom:14, flexWrap:"wrap" }}>
+        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search..." style={{ flex:"1 1 160px", padding:"7px 10px", border:"1px solid #E2E8F0", borderRadius:6, fontSize:12 }} />
+        <select value={filterType} onChange={e=>setFilterType(e.target.value)} style={{ padding:"7px 10px", border:"1px solid #E2E8F0", borderRadius:6, fontSize:12, background:"#fff" }}>{types.map(t=><option key={t} value={t}>{t==="all"?"All Types":t}</option>)}</select>
+        <select value={filterUrgency} onChange={e=>setFilterUrgency(e.target.value)} style={{ padding:"7px 10px", border:"1px solid #E2E8F0", borderRadius:6, fontSize:12, background:"#fff" }}>{urgencies.map(u=><option key={u} value={u}>{u==="all"?"All Urgency":u}</option>)}</select>
+        <select value={filterDept} onChange={e=>setFilterDept(e.target.value)} style={{ padding:"7px 10px", border:"1px solid #E2E8F0", borderRadius:6, fontSize:12, background:"#fff" }}><option value="all">All Depts</option>{allDepts.map(d=><option key={d} value={d}>{d}</option>)}</select>
+        <select value={filterStatus} onChange={e=>setFilterStatus(e.target.value)} style={{ padding:"7px 10px", border:"1px solid #E2E8F0", borderRadius:6, fontSize:12, background:"#fff" }}>{statuses.map(s=><option key={s} value={s}>{s==="all"?"All Status":s}</option>)}</select>
+        <span style={{ fontSize:12, color:"#64748B", alignSelf:"center" }}>{rows.length} results</span>
+      </div>
+
+      <div style={{ background:"#fff", border:"1px solid #E2E8F0", borderRadius:10, overflow:"hidden" }}>
+        <div style={{ display:"grid", gridTemplateColumns:"2fr 60px 70px 80px 100px 1fr 70px", gap:0, background:"#F8FAFC", borderBottom:"1px solid #E2E8F0", padding:"8px 12px", fontSize:10, fontWeight:700, color:"#64748B", textTransform:"uppercase" }}>
+          <span>Document</span><span>Type</span><span>Priority</span><span>Status</span><span>Dept</span><span>Deadline</span><span>Action</span>
+        </div>
+        {rows.length === 0 && <div style={{ padding:24, textAlign:"center", color:"#94A3B8", fontSize:12 }}>No matching documents</div>}
+        {rows.map(f => {
+          const dl = f.deadlines?.[0];
+          const dlLeft = dl ? daysLeft(dl.date) : null;
+          const dlColor = dlLeft !== null ? (dlLeft <= 0 ? "#DC2626" : dlLeft <= 3 ? "#D97706" : "#059669") : "#64748B";
+          return (
+            <div key={f.id} style={{ display:"grid", gridTemplateColumns:"2fr 60px 70px 80px 100px 1fr 70px", gap:0, borderBottom:"1px solid #F1F5F9", padding:"8px 12px", alignItems:"center", fontSize:12, color:"#334155" }}>
+              <span style={{ fontWeight:500, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{f.name}</span>
+              <span style={{ fontSize:11, textTransform:"uppercase", color:"#94A3B8" }}>{f.docType?.slice(0,4)}</span>
+              <StatusBadge status={f.priority} />
+              <span style={{ fontSize:11 }}>{(f.status||"pending").charAt(0).toUpperCase()+(f.status||"pending").slice(1)}</span>
+              <span style={{ fontSize:11, color:"#64748B" }}>{(f.departments||[]).join(", ")}</span>
+              <span style={{ fontSize:11, fontWeight:600, color:dlColor }}>{dl ? fmtDate(dl.date) : "—"}</span>
+              <button onClick={()=>onStatusChange(f.id, f.status==="done"?"pending":"done")} style={{ fontSize:10, padding:"3px 8px", background: f.status==="done"?"#F1F5F9":"#D1FAE5", color: f.status==="done"?"#64748B":"#065F46", border:"none", borderRadius:4, cursor:"pointer" }}>{f.status==="done"?"Undo":"✔ Done"}</button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ─── RAG Document Query (chatbot) ────────────────────────────────────────────
+function QueryView({ files, user }) {
+  const [q, setQ] = useState("");
+  const [history, setHistory] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  const handleQuery = async () => {
+    if (!q.trim()) return;
+    setLoading(true);
+    const query = q;
+    setQ("");
+    await new Promise(r => setTimeout(r, 600 + Math.random() * 900));
+    const relevant = files.filter(f =>
+      f.name.toLowerCase().includes(query.toLowerCase()) ||
+      (f.gist||"").toLowerCase().includes(query.toLowerCase()) ||
+      (f.tasks||[]).some(t => t.toLowerCase().includes(query.toLowerCase())) ||
+      (f.departments||[]).some(d => d.toLowerCase().includes(query.toLowerCase()))
+    );
+    let answer;
+    if (relevant.length === 0) {
+      answer = `I couldn't find any documents related to "${query}" in the repository. Try a different search term or upload relevant documents first.`;
+    } else {
+      const citations = relevant.map(f => `📄 **${f.name}** (${f.docType}, ${f.departments?.join(", ") || "General"})`).join("\n");
+      if (query.toLowerCase().includes("deadline") || query.toLowerCase().includes("due") || query.toLowerCase().includes("when")) {
+        const dates = relevant.flatMap(f => (f.deadlines||[]).map(d => `• ${f.name}: ${d.label} — ${fmtDate(d.date)}`)).join("\n") || "No deadlines found.";
+        answer = `Found ${relevant.length} relevant document(s):\n\n${citations}\n\n**Deadlines:**\n${dates}`;
+      } else if (query.toLowerCase().includes("task") || query.toLowerCase().includes("action")) {
+        const tasks = relevant.flatMap(f => (f.tasks||[]).map(t => `• ${f.name}: ${t}`)).join("\n") || "No tasks found.";
+        answer = `Found ${relevant.length} relevant document(s):\n\n${citations}\n\n**Action Items:**\n${tasks}`;
+      } else if (query.toLowerCase().includes("department") || query.toLowerCase().includes("who")) {
+        const depts = [...new Set(relevant.flatMap(f => f.departments || []))].join(", ");
+        answer = `Found ${relevant.length} relevant document(s):\n\n${citations}\n\n**Departments involved:** ${depts || "None specified"}`;
+      } else {
+        const summaries = relevant.map(f => `• **${f.name}**: ${(f.gist||"").slice(0,150)}...`).join("\n");
+        answer = `Found ${relevant.length} relevant document(s):\n\n${citations}\n\n**Summary highlights:**\n${summaries}`;
+      }
+    }
+    setHistory(h => [...h, { q:query, a:answer, time:new Date().toLocaleTimeString("en-IN", {hour:"2-digit",minute:"2-digit"}) }]);
+    setLoading(false);
+  };
+
+  return (
+    <div>
+      <SectionTitle title="🔍 Query My Documents (RAG)" sub="Ask questions in plain English — AI searches across all documents and cites sources" />
+      <div style={{ display:"flex", gap:8, marginBottom:20 }}>
+        <input value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>e.key==="Enter"&&handleQuery()} placeholder='e.g. "What are the upcoming compliance deadlines?" or "Show tasks for Finance department"'
+          style={{ flex:1, padding:"12px 16px", border:"2px solid #E2E8F0", borderRadius:10, fontSize:13, outline:"none" }} />
+        <button onClick={handleQuery} disabled={loading || !q.trim()} style={{ padding:"12px 24px", background: loading ? "#94A3B8" : "#6366F1", color:"#fff", border:"none", borderRadius:10, fontSize:13, fontWeight:600, cursor: loading ? "default" : "pointer" }}>
+          {loading ? "Searching..." : "Ask AI"}
+        </button>
+      </div>
+      <div style={{ marginBottom:14, display:"flex", gap:6, flexWrap:"wrap" }}>
+        {["Show all urgent documents","What deadlines are this week?","List pending tasks by department","Find documents about compliance","Show bottlenecks across departments"].map((s,i) => (
+          <button key={i} onClick={()=>{setQ(s);}} style={{ fontSize:11, padding:"5px 10px", background:"#F1F5F9", border:"1px solid #E2E8F0", borderRadius:16, cursor:"pointer", color:"#475569" }}>{s}</button>
+        ))}
+      </div>
+      {history.length === 0 && <div style={{ textAlign:"center", padding:40, color:"#94A3B8", fontSize:13 }}>Ask a question to search across your document repository</div>}
+      {history.map((h, i) => (
+        <div key={i} style={{ marginBottom:14 }}>
+          <div style={{ display:"flex", gap:10, alignItems:"flex-start", marginBottom:6 }}>
+            <div style={{ width:28, height:28, borderRadius:"50%", background:"#6366F1", display:"flex", alignItems:"center", justifyContent:"center", color:"#fff", fontSize:12, flexShrink:0 }}>{user.name.charAt(0)}</div>
+            <div style={{ background:"#EEF2FF", borderRadius:"12px 12px 12px 4px", padding:"10px 14px", fontSize:13, color:"#1E293B", maxWidth:"70%" }}>{h.q}</div>
+            <span style={{ fontSize:10, color:"#94A3B8", alignSelf:"flex-end" }}>{h.time}</span>
+          </div>
+          <div style={{ display:"flex", gap:10, alignItems:"flex-start", marginLeft:36 }}>
+            <div style={{ width:28, height:28, borderRadius:"50%", background:"#10B981", display:"flex", alignItems:"center", justifyContent:"center", color:"#fff", fontSize:12, flexShrink:0 }}>AI</div>
+            <div style={{ background:"#fff", border:"1px solid #E2E8F0", borderRadius:"12px 12px 4px 12px", padding:"10px 14px", fontSize:12, color:"#334155", lineHeight:1.7, whiteSpace:"pre-wrap", maxWidth:"80%" }}>{h.a}</div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ─── Digital Acknowledgment Log ──────────────────────────────────────────────
+function AcknowledgmentView({ files, acknowledgments, onAcknowledge, user }) {
+  return (
+    <div>
+      <SectionTitle title="👁 Digital Acknowledgment Log" sub="Track who has opened, read, and signed off on each document" />
+      {files.length === 0 && <div style={{ textAlign:"center", padding:40, color:"#94A3B8" }}>Upload documents to track acknowledgments</div>}
+      {files.map(f => {
+        const ack = acknowledgments[f.id];
+        return (
+          <Card key={f.id} style={{ marginBottom:10 }}>
+            <div style={{ display:"flex", alignItems:"center", gap:12 }}>
+              <FileIcon type={f.ext} />
+              <div style={{ flex:1 }}>
+                <div style={{ fontSize:14, fontWeight:600, color:"#1E293B" }}>{f.name}</div>
+                <div style={{ fontSize:11, color:"#64748B", marginTop:2 }}>{f.docType} · {f.departments?.join(", ") || "General"}</div>
+              </div>
+              <div style={{ display:"flex", flexDirection:"column", alignItems:"flex-end", gap:4 }}>
+                {ack ? (
+                  <div style={{ textAlign:"right" }}>
+                    <span style={{ fontSize:11, color:"#065F46", background:"#D1FAE5", padding:"3px 10px", borderRadius:12, fontWeight:600 }}>✓ Acknowledged</span>
+                    <div style={{ fontSize:10, color:"#94A3B8", marginTop:2 }}>by {ack.user} on {fmtDate(ack.date)}</div>
+                  </div>
+                ) : (
+                  <button onClick={()=>onAcknowledge(f.id)} style={{ fontSize:12, padding:"6px 14px", background:"#EEF2FF", color:"#4338CA", border:"1px solid #C7D2FE", borderRadius:8, cursor:"pointer", fontWeight:500 }}>
+                    Mark Acknowledged
+                  </button>
+                )}
+              </div>
+            </div>
+          </Card>
+        );
+      })}
+      {files.length > 0 && (
+        <Card style={{ marginTop:16, background:"#F8FAFC" }}>
+          <div style={{ fontSize:12, fontWeight:600, color:"#0F172A", marginBottom:8 }}>Acknowledgment Summary</div>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:12, textAlign:"center" }}>
+            <div><div style={{ fontSize:22, fontWeight:700, color:"#059669" }}>{Object.keys(acknowledgments).length}</div><div style={{ fontSize:11, color:"#64748B" }}>Acknowledged</div></div>
+            <div><div style={{ fontSize:22, fontWeight:700, color:"#D97706" }}>{files.length - Object.keys(acknowledgments).length}</div><div style={{ fontSize:11, color:"#64748B" }}>Pending</div></div>
+            <div><div style={{ fontSize:22, fontWeight:700, color:"#6366F1" }}>{files.length}</div><div style={{ fontSize:11, color:"#64748B" }}>Total Docs</div></div>
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+// ─── Departments View ─────────────────────────────────────────────────────────
+function DepartmentsView({ files }) {
+  const deptFiles={};
+  files.forEach(f=>(f.departments||[]).forEach(d=>{if(!deptFiles[d])deptFiles[d]=[];deptFiles[d].push(f);}));
+  const deptColors=["#6366F1","#10B981","#F59E0B","#EF4444","#8B5CF6","#06B6D4","#EC4899","#84CC16","#F97316","#14B8A6"];
+  const entries=Object.entries(deptFiles);
+  return (
+    <div>
+      <SectionTitle title="🏢 Departments" sub="Documents grouped by AI-identified departments" />
+      {entries.length===0&&<div style={{textAlign:"center",padding:40,color:"#94A3B8"}}>Upload documents to see department analysis</div>}
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(2,1fr)", gap:16 }}>
+        {entries.map(([dept,dFiles],ci)=>(
+          <Card key={dept}>
+            <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:10 }}>
+              <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+                <div style={{ width:10, height:10, borderRadius:"50%", background:deptColors[ci%deptColors.length] }} />
+                <span style={{ fontSize:15, fontWeight:600, color:"#1E293B" }}>{dept}</span>
+              </div>
+              <span style={{ background:"#EEF2FF", color:"#4F46E5", fontSize:11, padding:"2px 8px", borderRadius:12 }}>{dFiles.length} doc{dFiles.length>1?"s":""}</span>
+            </div>
+            <div style={{ background:"#F8FAFC", borderRadius:6, height:5, marginBottom:10 }}>
+              <div style={{ background:deptColors[ci%deptColors.length], height:"100%", width:`${Math.min(100,(dFiles.length/files.length)*100)}%`, borderRadius:6 }} />
+            </div>
+            {dFiles.slice(0,3).map(f=>(
+              <div key={f.id} style={{ display:"flex", gap:8, padding:"6px 0", borderBottom:"1px solid #F8FAFC", alignItems:"center" }}>
+                <FileIcon type={f.ext} />
+                <div style={{ fontSize:12, color:"#334155", flex:1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{f.name}</div>
+                <StatusBadge status={f.priority} />
+              </div>
+            ))}
+            {dFiles.length>3&&<div style={{ fontSize:11, color:"#94A3B8", marginTop:6 }}>+{dFiles.length-3} more</div>}
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── Upload View ──────────────────────────────────────────────────────────────
+function UploadView({ onUpload, processing }) {
+  return (
+    <div>
+      <SectionTitle title="⬆️ Upload Documents" sub="AI will automatically analyze and extract key information" />
+      <UploadZone onUpload={onUpload} />
+      {processing.length>0&&(
+        <div style={{ marginTop:20 }}>
+          <div style={{ fontWeight:600, marginBottom:12, color:"#0F172A" }}>Processing...</div>
+          {processing.map(p=>(
+            <div key={p} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 14px", background:"#EEF2FF", borderRadius:8, marginBottom:8 }}>
+              <div style={{ width:16, height:16, border:"2px solid #6366F1", borderTop:"2px solid transparent", borderRadius:"50%", animation:"spin 1s linear infinite" }} />
+              <span style={{ fontSize:13, color:"#4338CA" }}>Analyzing: {p}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      <div style={{ marginTop:24, display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:12 }}>
+        {[
+          { icon:"📋", title:"AI Summary", desc:"3–5 line gist of every document automatically" },
+          { icon:"📅", title:"Deadlines Extracted", desc:"Dates and timelines pulled from content" },
+          { icon:"🏢", title:"Department Detection", desc:"Which teams are involved, identified by AI" },
+          { icon:"✅", title:"Action Items", desc:"Tasks and follow-ups surfaced automatically" },
+          { icon:"🚨", title:"Priority Flagging", desc:"Urgent, normal, or low — AI decides" },
+          { icon:"📊", title:"Analytics Ready", desc:"All data flows into charts and dashboards" },
+        ].map(f=>(
+          <div key={f.title} style={{ background:"#F8FAFC", border:"1px solid #E2E8F0", borderRadius:10, padding:"14px 16px" }}>
+            <div style={{ fontSize:24, marginBottom:6 }}>{f.icon}</div>
+            <div style={{ fontSize:13, fontWeight:600, color:"#1E293B" }}>{f.title}</div>
+            <div style={{ fontSize:12, color:"#64748B", marginTop:4, lineHeight:1.5 }}>{f.desc}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── Root App ─────────────────────────────────────────────────────────────────
+// ─── Split Screen View (Document Viewer + Intelligence Pane) ─────────────────
+function SplitView({ files, splitFileId, onViewGist, onStatusChange, setActive, acknowledgments={} }) {
+  const [tab, setTab] = useState("gist");
+  const [selId, setSelId] = useState(splitFileId || (files[0]?.id));
+  const file = files.find(f => f.id === selId) || files[0];
+  if (!file) return <div style={{ display:"flex", alignItems:"center", justifyContent:"center", height:"100%", color:"#94A3B8" }}>Upload a document to use Split View</div>;
+
+  const pendingCount = files.filter(f => (f.tasks||[]).length > 0 && f.status !== "done").length;
+
+  const docContent = `
+OFFICE OF THE DIRECTOR GENERAL
+Cyber Security & Crime Investigation Wing
+Ref No: ${file.docType?.toUpperCase() || "GEN"}/GOV/${new Date(file.uploadedAt).getFullYear()}/${String(Math.floor(Math.random()*900+100))}
+
+Date: ${fmtDate(new Date(file.uploadedAt).toISOString().split("T")[0])}
+Priority: ${file.priority === "urgent" ? "STRICT COMPLIANCE" : "FOR REVIEW"}
+
+${file.name.toUpperCase().replace(/\.[^.]+$/, "")}
+
+1. This directive establishes the framework for processing ${file.departments?.join(" and ") || "relevant"} departments.
+
+2. ${(file.tasks||[]).join(". ") || "All concerned parties must review and comply within the specified timeframe."}
+
+3. ${file.recurring ? `This is a ${file.recurring} compliance requirement. ` : ""}${file.supersedes ? `This document supersedes ${file.supersedes}. ` : ""}Non-compliance will result in escalation to the Administrative Wing.
+  `.trim();
+
+  const tabViews = {
+    gist: (
+      <div style={{ padding:"0 24px 24px" }}>
+        <div style={{ marginBottom:20 }}>
+          <h3 style={{ fontSize:11, fontWeight:700, textTransform:"uppercase", letterSpacing:1.5, color:"#60A5FA", marginBottom:12, display:"flex", alignItems:"center", gap:6 }}>
+            <span>📄</span> 3-Line Document Gist
+          </h3>
+          <div style={{ background:"rgba(31,41,55,0.4)", border:"1px solid #374151", borderRadius:12, padding:16 }}>
+            {[
+              `Establishes mandatory protocols for processing ${file.departments?.join(", ") || "departmental"} documentation and compliance tracking.`,
+              `${file.priority === "urgent" ? "Enforces strict compliance with" : "Outlines recommended procedures for"} the outlined directives across all concerned divisions.`,
+              file.deadlines?.[0] ? `Sets an operational deadline of ${fmtDate(file.deadlines[0].date)} for ${file.deadlines[0].label.toLowerCase()}.` : `Requires acknowledgment and action within the stipulated timeframe.`
+            ].map((text, i) => (
+              <div key={i} style={{ display:"flex", gap:10, marginBottom:i<2?10:0 }}>
+                <span style={{ width:20, height:20, background:"rgba(59,130,246,0.1)", color:"#60A5FA", fontFamily:"monospace", fontSize:11, borderRadius:"50%", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, marginTop:1 }}>{i+1}</span>
+                <p style={{ fontSize:13, color:"#D1D5DB", lineHeight:1.6 }}>{text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {file.supersedes && (
+          <div style={{ background:"rgba(239,68,68,0.1)", border:"1px solid rgba(239,68,68,0.2)", borderRadius:12, padding:"14px 16px", display:"flex", gap:10, marginBottom:20 }}>
+            <div style={{ background:"rgba(239,68,68,0.2)", padding:6, borderRadius:8, color:"#F87171", flexShrink:0, display:"flex" }}>⚠️</div>
+            <div>
+              <h4 style={{ fontSize:12, fontWeight:700, color:"#F87171", marginBottom:2 }}>AI Context Conflict Warning</h4>
+              <p style={{ fontSize:11, color:"#9CA3AF", lineHeight:1.5 }}>
+                This document conflicts with <span style={{ color:"#E5E7EB", textDecoration:"underline", cursor:"pointer" }}>{file.supersedes}</span>, which previously authorized different guidelines.
+              </p>
+            </div>
+          </div>
+        )}
+
+        <div>
+          <h3 style={{ fontSize:11, fontWeight:700, textTransform:"uppercase", letterSpacing:1.5, color:"#FBBF24", marginBottom:12, display:"flex", alignItems:"center", gap:6 }}>
+            <span>⏰</span> Extracted Action Timelines
+          </h3>
+          <div style={{ background:"rgba(31,41,55,0.4)", border:"1px solid #374151", borderRadius:12 }}>
+            {(file.deadlines||[]).length === 0 && <div style={{ padding:16, fontSize:12, color:"#6B7280" }}>No deadlines extracted</div>}
+            {(file.deadlines||[]).map((d,i) => {
+              const dl = daysLeft(d.date);
+              const urgent = dl !== null && dl <= 3;
+              return (
+                <div key={i} style={{ padding:"14px 16px", display:"flex", alignItems:"center", justifyContent:"space-between", borderBottom:i < (file.deadlines||[]).length-1 ? "1px solid #374151" : "none" }}>
+                  <div style={{ display:"flex", gap:10, alignItems:"flex-start" }}>
+                    <input type="checkbox" defaultChecked={urgent} style={{ marginTop:2, accentColor:"#3B82F6", width:14, height:14, cursor:"pointer" }} />
+                    <div>
+                      <h4 style={{ fontSize:13, fontWeight:600, color:"#E5E7EB" }}>{d.label}</h4>
+                      <p style={{ fontSize:11, color: urgent ? "#F87171" : "#9CA3AF", display:"flex", alignItems:"center", gap:4, marginTop:2 }}>
+                        📅 Due {fmtDate(d.date)} {dl !== null && (dl <= 0 ? `(OVERDUE by ${Math.abs(dl)}d)` : dl === 0 ? "(Due TODAY)" : `(${dl}d left)`)}
+                      </p>
+                    </div>
+                  </div>
+                  <span style={{ fontSize:10, fontWeight:700, textTransform:"uppercase", letterSpacing:0.5, padding:"3px 8px", borderRadius:6, background: urgent ? "rgba(245,158,11,0.1)" : "rgba(55,65,81,1)", color: urgent ? "#FBBF24" : "#9CA3AF", border: urgent ? "1px solid rgba(245,158,11,0.2)" : "none" }}>
+                    {urgent ? "Critical" : "Routine"}
+                  </span>
+                </div>
+              );
+            })}
+            {(file.tasks||[]).map((t,i) => (
+              <div key={`t${i}`} style={{ padding:"14px 16px", display:"flex", alignItems:"center", justifyContent:"space-between", borderBottom:i < (file.tasks||[]).length-1 ? "1px solid #374151" : "none" }}>
+                <div style={{ display:"flex", gap:10, alignItems:"flex-start" }}>
+                  <input type="checkbox" style={{ marginTop:2, accentColor:"#3B82F6", width:14, height:14, cursor:"pointer" }} />
+                  <div>
+                    <h4 style={{ fontSize:13, fontWeight:500, color:"#D1D5DB" }}>{t}</h4>
+                    <p style={{ fontSize:11, color:"#6B7280", marginTop:2 }}>📋 Scheduled for review</p>
+                  </div>
+                </div>
+                <span style={{ fontSize:10, fontWeight:700, textTransform:"uppercase", letterSpacing:0.5, padding:"3px 8px", borderRadius:6, background:"rgba(55,65,81,1)", color:"#9CA3AF" }}>
+                  Pending
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    ),
+    deadlines: (
+      <div style={{ padding:"0 24px 24px" }}>
+        <h3 style={{ fontSize:11, fontWeight:700, textTransform:"uppercase", letterSpacing:1.5, color:"#60A5FA", marginBottom:12, display:"flex", alignItems:"center", gap:6 }}>
+          <span>📋</span> All Tasks & Deadlines
+        </h3>
+        <div style={{ background:"rgba(31,41,55,0.4)", border:"1px solid #374151", borderRadius:12, padding:16 }}>
+          {file.deadlines?.length > 0 && (
+            <div style={{ marginBottom:16 }}>
+              <h4 style={{ fontSize:12, fontWeight:600, color:"#9CA3AF", marginBottom:8, textTransform:"uppercase", letterSpacing:0.5 }}>📅 Deadlines</h4>
+              {file.deadlines.map((d,i) => (
+                <div key={i} style={{ display:"flex", justifyContent:"space-between", padding:"6px 0", borderBottom:"1px solid #374151", fontSize:13, color:"#D1D5DB" }}>
+                  <span>{d.label}</span>
+                  <span style={{ fontWeight:600, color: daysLeft(d.date) !== null && daysLeft(d.date) <= 3 ? "#F87171" : "#34D399" }}>{fmtDate(d.date)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          <div>
+            <h4 style={{ fontSize:12, fontWeight:600, color:"#9CA3AF", marginBottom:8, textTransform:"uppercase", letterSpacing:0.5 }}>✅ Action Items</h4>
+            {(file.tasks||[]).map((t,i) => (
+              <div key={i} style={{ display:"flex", gap:8, padding:"6px 0", borderBottom:"1px solid #374151", fontSize:13, color:"#D1D5DB" }}>
+                <input type="checkbox" style={{ accentColor:"#3B82F6", marginTop:2, cursor:"pointer" }} />
+                <span>{t}</span>
+              </div>
+            ))}
+            {(!file.tasks||file.tasks.length===0) && <div style={{ color:"#6B7280", fontSize:12 }}>No action items</div>}
+          </div>
+        </div>
+      </div>
+    ),
+    departments: (
+      <div style={{ padding:"0 24px 24px" }}>
+        <h3 style={{ fontSize:11, fontWeight:700, textTransform:"uppercase", letterSpacing:1.5, color:"#34D399", marginBottom:12, display:"flex", alignItems:"center", gap:6 }}>
+          <span>🏛️</span> Concerned Departments Identified
+        </h3>
+        <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
+          {(file.departments||["General"]).map((d,i) => {
+            const colors = [
+              { bg:"rgba(59,130,246,0.1)", text:"#60A5FA", border:"rgba(59,130,246,0.2)" },
+              { bg:"rgba(139,92,246,0.1)", text:"#A78BFA", border:"rgba(139,92,246,0.2)" },
+              { bg:"rgba(34,197,94,0.1)", text:"#34D399", border:"rgba(34,197,94,0.2)" },
+            ];
+            const c = colors[i % colors.length];
+            return (
+              <div key={d} style={{ background:c.bg, border:`1px solid ${c.border}`, borderRadius:10, padding:"12px 14px", display:"flex", alignItems:"center", gap:10 }}>
+                <span style={{ width:8, height:8, borderRadius:"50%", background:c.text, flexShrink:0 }} />
+                <span style={{ fontSize:13, fontWeight:600, color:c.text }}>{d}</span>
+                <span style={{ fontSize:11, color:"#6B7280", marginLeft:"auto" }}>
+                  {files.filter(f=>(f.departments||[]).includes(d)).length} document(s)
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        <div style={{ marginTop:16, fontSize:11, color:"#6B7280", background:"rgba(31,41,55,0.4)", borderRadius:10, padding:12, lineHeight:1.6 }}>
+          <strong style={{ color:"#9CA3AF" }}>AI Routing Recommendation:</strong> Primary action assigned to <strong style={{ color:"#60A5FA" }}>{(file.departments||["General"])[0]}</strong>. 
+          {file.deadlines?.[0] && ` Response required by ${fmtDate(file.deadlines[0].date)}.`}
+        </div>
+      </div>
+    ),
+  };
+
+  return (
+    <div style={{ display:"flex", height:"100%", background:"#030712", borderRadius:12, overflow:"hidden", border:"1px solid #1F2937" }}>
+      {/* File selector bar */}
+      <div style={{ position:"absolute", top:8, left:8, zIndex:10, display:"flex", gap:4 }}>
+        <select value={selId} onChange={e=>setSelId(e.target.value)} style={{ padding:"4px 8px", background:"#1F2937", border:"1px solid #374151", borderRadius:6, fontSize:11, color:"#E5E7EB", outline:"none", maxWidth:200 }}>
+          {files.map(f => <option key={f.id} value={f.id}>{f.name.slice(0,30)}</option>)}
+        </select>
+        <button onClick={()=>setActive("files")} style={{ padding:"4px 8px", background:"#1F2937", border:"1px solid #374151", borderRadius:6, fontSize:11, color:"#9CA3AF", cursor:"pointer" }}>← Files</button>
+      </div>
+
+      {/* LEFT: Document Preview */}
+      <div style={{ width:"50%", display:"flex", flexDirection:"column", borderRight:"1px solid #1F2937", background:"#030712" }}>
+        <div style={{ padding:"8px 12px", background:"rgba(17,24,39,0.5)", borderBottom:"1px solid #1F2937", display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+          <div style={{ display:"flex", alignItems:"center", gap:6, fontSize:12, color:"#9CA3AF", overflow:"hidden" }}>
+            <span>📎</span>
+            <span style={{ color:"#E5E7EB", fontWeight:500, whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }}>{file.name}</span>
+          </div>
+          <div style={{ display:"flex", gap:4 }}>
+            <button style={{ padding:"3px 6px", background:"transparent", border:"none", color:"#9CA3AF", cursor:"pointer", fontSize:14 }}>🔍+</button>
+            <button style={{ padding:"3px 6px", background:"transparent", border:"none", color:"#9CA3AF", cursor:"pointer", fontSize:14 }}>🔍−</button>
+          </div>
+        </div>
+        <div style={{ flex:1, overflowY:"auto", padding:16, display:"flex", justifyContent:"center", background:"#0F172A" }}>
+          <div style={{ background:"#fff", color:"#1F2937", maxWidth:600, width:"100%", padding:"32px 40px", borderRadius:4, boxShadow:"0 4px 24px rgba(0,0,0,0.3)", fontSize:13, lineHeight:1.7, fontFamily:"serif" }}>
+            <div style={{ textAlign:"center", borderBottom:"2px solid #1F2937", paddingBottom:12, marginBottom:24 }}>
+              <h2 style={{ fontSize:16, fontWeight:700, letterSpacing:1, textTransform:"uppercase" }}>Office of the Director General</h2>
+              <p style={{ fontSize:10, letterSpacing:1, textTransform:"uppercase", marginTop:4, color:"#4B5563" }}>Cyber Security & Crime Investigation Wing</p>
+              <p style={{ fontSize:10, color:"#6B7280", marginTop:4 }}>Ref No: {file.docType?.toUpperCase() || "GEN"}/GOV/{new Date(file.uploadedAt).getFullYear()}/{String(Math.floor(Math.random()*900+100))}</p>
+            </div>
+            <div style={{ display:"flex", justifyContent:"space-between", fontSize:11, color:"#6B7280", fontFamily:"monospace", marginBottom:24 }}>
+              <span>Date: {fmtDate(new Date(file.uploadedAt).toISOString().split("T")[0])}</span>
+              <span>Priority: {file.priority === "urgent" ? "STRICT COMPLIANCE" : "FOR REVIEW"}</span>
+            </div>
+            {docContent.split("\n").filter(l=>l.trim()).map((line,i) => {
+              if (line === line.toUpperCase() && line.length > 5) {
+                return <h3 key={i} style={{ fontSize:13, fontWeight:700, marginBottom:12, textDecoration:"underline" }}>{line}</h3>;
+              }
+              if (/^\d+\./.test(line)) {
+                return <p key={i} style={{ marginBottom:12, fontSize:13, color:"#374151" }}>{line}</p>;
+              }
+              return <p key={i} style={{ marginBottom:8, fontSize:13, color:"#374151" }}>{line}</p>;
+            })}
+            {file.deadlines?.[0] && (
+              <div style={{ background:"#FEF3C7", borderLeft:"4px solid #F59E0B", padding:"10px 12px", marginTop:16, fontSize:12, fontFamily:"sans-serif" }}>
+                <strong style={{ color:"#92400E", display:"block", marginBottom:2 }}>AI Cross-Linked Context Match:</strong>
+                All concerned departments must complete <strong>{file.deadlines[0].label}</strong> by the hard deadline of <strong style={{ textDecoration:"underline" }}>{fmtDate(file.deadlines[0].date)}</strong>.
+              </div>
+            )}
+            <p style={{ marginTop:16, fontSize:13, color:"#374151" }}>
+              Non-compliance by the stipulated date will result in escalation to the Administrative Wing for review.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* RIGHT: Intelligence Pane */}
+      <div style={{ width:"50%", display:"flex", flexDirection:"column", background:"#030712" }}>
+        <div style={{ background:"rgba(17,24,39,0.6)", padding:6, borderBottom:"1px solid #1F2937", display:"flex", gap:4 }}>
+          {[
+            { id:"gist", icon:"✨", label:"Executive Gist" },
+            { id:"deadlines", icon:"📅", label:"Tasks & Deadlines" },
+            { id:"departments", icon:"👥", label:"Department Routing" },
+          ].map(t => (
+            <button key={t.id} onClick={()=>setTab(t.id)} style={{
+              flex:1, padding:"8px 12px", borderRadius:8, fontSize:12, fontWeight:600, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", gap:6, transition:"all 0.15s",
+              background: tab === t.id ? "#3B82F6" : "transparent",
+              color: tab === t.id ? "#fff" : "#9CA3AF",
+              border: tab === t.id ? "none" : "1px solid transparent",
+            }}>
+              <span>{t.icon}</span> {t.label}
+            </button>
+          ))}
+        </div>
+        <div style={{ flex:1, overflowY:"auto", paddingTop:20 }}>
+          {tabViews[tab]}
+        </div>
+        <div style={{ padding:"12px 16px", background:"rgba(17,24,39,0.4)", borderTop:"1px solid #1F2937", display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+          <span style={{ fontSize:11, color:"#6B7280", display:"flex", alignItems:"center", gap:4 }}>
+            ✅ AI Processing Complete
+          </span>
+          <button onClick={()=>setActive("dashboard")} style={{ padding:"8px 16px", background:"#3B82F6", color:"#fff", border:"none", borderRadius:10, fontSize:12, fontWeight:600, cursor:"pointer", display:"flex", alignItems:"center", gap:6 }}>
+            Push Tasks to Dashboard →
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [user, setUser] = useState(null);
+  const [loginError, setLoginError] = useState("");
+  const [active, setActive] = useState("dashboard");
+  const [files, setFiles] = useState([]);
+  const [processing, setProcessing] = useState([]);
+  const [acknowledgments, setAcknowledgments] = useState({});
+  const [gistFile, setGistFile] = useState(null);
+  const [splitFileId, setSplitFileId] = useState(null);
+
+  const handleLogin = (username, password) => {
+    setLoginError("");
+    const found = SAMPLE_USERS.find(u => u.username === username && u.password === password);
+    if (found) { setUser(found); setLoginError(""); }
+    else { setLoginError("Invalid username or password. Try: vishnu / admin123"); }
+  };
+  const handleLogout = () => { setUser(null); setFiles([]); setProcessing([]); setAcknowledgments({}); setGistFile(null); };
+
+  const handleUpload = useCallback(async (file) => {
+    const ext = file.name.split(".").pop().toLowerCase();
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    setProcessing(p=>[...p,file.name]);
+    const content = await readFileAsText(file);
+    const analysis = await analyzeDocument(file.name, content);
+    setFiles(prev=>[{ id, name:file.name, ext, size:file.size, uploadedAt:Date.now(), status:"pending", ...analysis }, ...prev]);
+    setProcessing(p=>p.filter(n=>n!==file.name));
+    setActive("files");
+    setTimeout(() => setGistFile({ id, name:file.name, ext, size:file.size, uploadedAt:Date.now(), status:"pending", ...analysis }), 300);
+  }, []);
+
+  const handleStatusChange = useCallback((id, status) => {
+    setFiles(prev=>prev.map(f=>f.id===id?{...f,status}:f));
+  }, []);
+
+  const handleAcknowledge = useCallback((id) => {
+    setAcknowledgments(prev => ({...prev, [id]: { user:user.name, date:new Date().toISOString() }}));
+  }, [user]);
+
+  const counts = {
+    files: files.length,
+    deadlines: files.reduce((a,f)=>a+(f.deadlines?.length||0),0),
+    tasks: files.reduce((a,f)=>a+(f.tasks?.length||0),0),
+    acked: Object.keys(acknowledgments).length,
+  };
+
+  const views = {
+    dashboard:   <><AlertsBanner files={files} /><DashboardView files={files} onViewGist={setGistFile} /></>,
+    upload:      <UploadView onUpload={handleUpload} processing={processing} />,
+    files:       <><AlertsBanner files={files} /><FilesView files={files} onStatusChange={handleStatusChange} onViewGist={setGistFile} onSplitView={(id)=>{setSplitFileId(id);setActive("split");}} /></>,
+    deadlines:   <DeadlinesView files={files} />,
+    tasks:       <TasksView files={files} />,
+    split:       <SplitView files={files} splitFileId={splitFileId} onViewGist={setGistFile} onStatusChange={handleStatusChange} setActive={setActive} acknowledgments={acknowledgments} />,
+    matrix:      <MatrixView files={files} onStatusChange={handleStatusChange} user={user} />,
+    kanban:      <KanbanView files={files} onStatusChange={handleStatusChange} />,
+    timeline:    <TimelineView files={files} />,
+    analytics:   <AnalyticsView files={files} />,
+    departments: <DepartmentsView files={files} />,
+    ack:         <AcknowledgmentView files={files} acknowledgments={acknowledgments} onAcknowledge={handleAcknowledge} user={user} />,
+    query:       <QueryView files={files} user={user} />,
+    search:      <SearchView files={files} />,
+    notes:       <NotesView files={files} />,
+    settings:    <SettingsView files={files} setFiles={setFiles} />,
+  };
+
+  if (!user) return <LoginPage onLogin={handleLogin} error={loginError} />;
+
+  return (
+    <div style={{ display:"flex", minHeight:"100vh", fontFamily:"system-ui,-apple-system,sans-serif", background:"#F8FAFC" }}>
+      <Sidebar active={active} setActive={setActive} counts={counts} user={user} onLogout={handleLogout} />
+      <div style={{ flex:1, padding:28, overflowY:"auto", minWidth:0, position:"relative" }}>
+        {views[active]}
+      </div>
+      {gistFile && <GistPane file={gistFile} onClose={()=>setGistFile(null)} onStatusChange={handleStatusChange} acknowledgments={acknowledgments} onSplitView={(id)=>{setSplitFileId(id);setActive("split");}} />}
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<React.StrictMode><App /></React.StrictMode>);
+</script>
+</body>
+</html>
